@@ -1,15 +1,22 @@
-import React from 'react';
 import facebook from "../image/facebook.png";
 import whatsapp from "../image/apple.png";
 import telegram from "../image/telegram.png";
 import linkedin from "../image/linkedin.png";
 import x from "../image/twitter.png";
-import { li } from 'framer-motion';
 
-const SocialShare = ({ title, text, url, platforms = ['facebook', 'twitter', 'whatsapp'] }) => {
-  const encodedUrl = encodeURIComponent(url);
-  const encodedText = encodeURIComponent(text);
-  const encodedTitle = encodeURIComponent(title);
+const SocialShare = ({
+  title = "",
+  text = "",
+  url = "",
+  platforms = ["facebook", "twitter", "whatsapp"],
+}) => {
+  const safeUrl = url || (typeof window !== "undefined" ? window.location.href : "");
+  const safeTitle = String(title || "").trim();
+  const message = String(text || "").trim() || safeTitle || "ByPen";
+
+  const encodedUrl = encodeURIComponent(safeUrl);
+  const encodedText = encodeURIComponent(message);
+  const encodedTitle = encodeURIComponent(safeTitle || "ByPen");
 
   const shareLinks = {
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
@@ -20,39 +27,35 @@ const SocialShare = ({ title, text, url, platforms = ['facebook', 'twitter', 'wh
   };
 
   return (
-    <div className='socialshared' >
-      {platforms.includes('facebook') && (
+    <div className="socialshared">
+      {platforms.includes("facebook") && (
         <a href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
           فيسبوك
-          <img src={facebook}/>
+          <img src={facebook} alt="فيسبوك" />
         </a>
       )}
-      {platforms.includes('twitter') && (
+      {platforms.includes("twitter") && (
         <a href={shareLinks.twitter} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
           تويتر
-          <img src={x}/>
-
+          <img src={x} alt="تويتر" />
         </a>
       )}
-      {platforms.includes('whatsapp') && (
+      {platforms.includes("whatsapp") && (
         <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
           واتساب
-          <img src={whatsapp}/>
-
+          <img src={whatsapp} alt="واتساب" />
         </a>
       )}
-      {platforms.includes('linkedin') && (
+      {platforms.includes("linkedin") && (
         <a href={shareLinks.linkedin} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
           لينكدإن
-          <img src={linkedin}/>
-
+          <img src={linkedin} alt="لينكدإن" />
         </a>
       )}
-      {platforms.includes('telegram') && (
+      {platforms.includes("telegram") && (
         <a href={shareLinks.telegram} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
           تيليجرام
-          <img src={telegram}/>
-
+          <img src={telegram} alt="تيليجرام" />
         </a>
       )}
     </div>
@@ -60,15 +63,15 @@ const SocialShare = ({ title, text, url, platforms = ['facebook', 'twitter', 'wh
 };
 
 const buttonStyle = {
-  padding: '8px 15px',
-  backgroundColor: '#1976d2',
-  color: 'white',
-  borderRadius: '6px',
-  textDecoration: 'none',
-  fontWeight: 'bold',
-  fontSize: '14px',
-  cursor: 'pointer',
-  width:"30px"
+  padding: "8px 15px",
+  backgroundColor: "#1976d2",
+  color: "white",
+  borderRadius: "6px",
+  textDecoration: "none",
+  fontWeight: "bold",
+  fontSize: "14px",
+  cursor: "pointer",
+  width: "30px",
 };
 
 export default SocialShare;

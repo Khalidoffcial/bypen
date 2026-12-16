@@ -1,156 +1,108 @@
-import { ref, set, get, update, remove, child } from "firebase/database";
-import { database } from './firebase.js';
+import { ref, set, update, remove, get } from "firebase/database";
+import { database } from "./firebase.js";
+
+// مفاتيح Firebase في هذا المشروع تأتي بالشكل articles163429713 و novels1010 و posts...
+// لذلك نطبّع المعرّف قبل بناء المسار.
+const normalizeId = (id) => String(id == null ? "" : id).replace(/^articles?/i, "").trim();
+
+const toArray = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value)) return value.filter((item) => item && typeof item === "object");
+  if (typeof value !== "object") return [];
+  return Object.keys(value)
+    .map((key) => {
+      const item = value[key];
+      if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+      if (item.id) return item;
+      return { ...item, id: key.replace(/^[a-z]+/i, "") };
+    })
+    .filter(Boolean);
+};
+
+const newestFirst = (rows) =>
+  [...rows].sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
 class ArticleDAO {
-    constructor() {
-        this.dbRef = ref(database);
-    }
+  // كل عناصر مجموعة (articles / novels / posts) مرتبة من الأحدث للأقدم
+  async getCollection(name) {
+    const snapshot = await get(ref(database, name));
+    return newestFirst(toArray(snapshot.val()));
+  }
 
-    // حفظ بوست جديد
-    async savePost(post) {
-        const articleRef = ref(database, `posts/post${post.id}`);
-        try {
-            await set(articleRef, post);
-            console.log('post saved successfully');
-        } catch (error) {
-            console.error('Error saving post:', error);
+  async getNovels() {
+    return this.getCollection("novels");
+  }
+
+  async getPosts() {
+    return this.getCollection("posts");
+  }
+
+  // مقال أو رواية واحدة بالمعرّف: يجرّب المفتاح المباشر ثم يبحث داخل المجموعة
+  async getArticleById(id) {
+    const clean = normalizeId(id);
+    if (!clean) return null;
+
+    const directPaths = [
+      `articles/articles${clean}`,
+      `articles/article${clean}`,
+      `novels/novels${clean}`,
+      `novels/novel${clean}`,
+    ];
+    for (const path of directPaths) {
+      try {
+        const snapshot = await get(ref(database, path));
+        const value = snapshot.val();
+        if (value && typeof value === "object" && !Array.isArray(value)) {
+          return { ...value, id: value.id || clean };
         }
-    }
-    // حفظ قصه جديد
-    // eslint-disable-next-line no-dupe-class-members
-    async saveStory(story) {
-        const articleRef = ref(database, `stories/story${story.id}`);
-        try {
-            await set(articleRef, story);
-            console.log('story saved successfully');
-        } catch (error) {
-            console.error('Error saving story:', error);
-        }
-    }
-    // حفظ مقال جديد
-    // eslint-disable-next-line no-dupe-class-members
-    async saveArticle(article) {
-        const articleRef = ref(database, `articles/article${article.id}`);
-        try {
-            await set(articleRef, article);
-            console.log('Article saved successfully');
-        } catch (error) {
-            console.error('Error saving article:', error);
-        }
+      } catch (error) {
+        console.error("ByPen: تعذر قراءة", path, error);
+      }
     }
 
-
-
-
-
-    // تحديث مقال
-    async updateArticle(id, updates) {
-        const articleRef = ref(database, `articles/article${id}`);
-        try {
-            await update(articleRef, updates);
-            console.log('Article updated successfully');
-        } catch (error) {
-            console.error('Error updating article:', error);
-        }
+    for (const collection of ["articles", "novels"]) {
+      try {
+        const rows = await this.getCollection(collection);
+        const match = rows.find((item) => String(item.id) === clean);
+        if (match) return match;
+      } catch (error) {
+        console.error("ByPen: تعذر جلب قائمة", collection, error);
+      }
     }
 
+    return null;
+  }
 
+  // الحفاظ على الاسم القديم المستخدم في لوحة الإدارة
+  async getArticleID(id) {
+    return this.getArticleById(id);
+  }
 
+  async getArticle() {
+    return this.getCollection("articles");
+  }
 
-    // جلب بوست بناءً على ID
-    async getPostID(id) {
-        const articleRef = ref(database, `posts/post${id}`);
-        try {
-            const snapshot = await get(articleRef);
-            if (snapshot.exists()) {
-                return snapshot.val();
-            } else {
-                console.log('No post found');
-            }
-        } catch (error) {
-            console.error('Error fetching post:', error);
-        }
+  async saveArticle(article) {
+    const clean = normalizeId(article && article.id);
+    await set(ref(database, `articles/articles${clean}`), { ...article, id: clean });
+  }
+
+  async updateArticle(id, updates) {
+    const clean = normalizeId(id);
+    await update(ref(database, `articles/articles${clean}`), updates);
+  }
+
+  async deleteArticle(id) {
+    const clean = normalizeId(id);
+    const paths = [`articles/articles${clean}`, `articles/article${clean}`];
+    for (const path of paths) {
+      try {
+        await remove(ref(database, path));
+      } catch (error) {
+        console.error("ByPen: تعذر حذف", path, error);
+      }
     }
-    // جلب قصه بناءً على ID
-    async getStoryID(id) {
-        const articleRef = ref(database, `stories/story${id}`);
-        try {
-            const snapshot = await get(articleRef);
-            if (snapshot.exists()) {
-                return snapshot.val();
-            } else {
-                console.log('No story found');
-            }
-        } catch (error) {
-            console.error('Error fetching story:', error);
-        }
-    }
-    // جلب مقال بناءً على ID
-    async getArticleID(id) {
-        const articleRef = ref(database, `articles/article${id}`);
-        try {
-            const snapshot = await get(articleRef);
-            if (snapshot.exists()) {
-                return snapshot.val();
-            } else {
-                console.log('No article found');
-            }
-        } catch (error) {
-            console.error('Error fetching article:', error);
-        }
-    }
-
-
-
-    // جلب مقالات
-    async getArticle() {
-        const articleRef = ref(database, `articles`);
-        try {
-            const snapshot = await get(articleRef);
-            if (snapshot.exists()) {
-                return snapshot.val();
-            } else {
-                console.log('No article found');
-            }
-        } catch (error) {
-            console.error('Error fetching article:', error);
-        }
-    }
-
-
-
-
-    // حذف بوست
-    async deletePost(id) {
-        const articleRef = ref(database, `posts/post${id}`);
-        try {
-            await remove(articleRef);
-            console.log('Post deleted successfully');
-        } catch (error) {
-            console.error('Error deleting post:', error);
-        }
-    }
-    // حذف قصه
-    async deleteStory(id) {
-        const articleRef = ref(database, `stories/story${id}`);
-        try {
-            await remove(articleRef);
-            console.log('Story deleted successfully');
-        } catch (error) {
-            console.error('Error deleting story:', error);
-        }
-    }
-
-    // حذف مقال
-    async deleteArticle(id) {
-        const articleRef = ref(database, `articles/article${id}`);
-        try {
-            await remove(articleRef);
-            console.log('Article deleted successfully');
-        } catch (error) {
-            console.error('Error deleting article:', error);
-        }
-    }
+  }
 }
 
 export default ArticleDAO;

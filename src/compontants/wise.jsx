@@ -14,23 +14,24 @@ import img12 from '../image/12.jpg';
 
 const { motion, AnimatePresence } = framer;
 
+const images = [
+
+  img4,
+  // img5,
+  img6,
+  img7,
+  img8,
+  img9,
+  img10,
+  img11,
+  img12,
+];
+
 export default function QuoteSlider() {
   const [index, setIndex] = useState(() => Math.floor(Math.random() * quotes.length));
   const [image, setimage] = useState("");
 
 
-  const images = [
-
-    img4,
-    // img5,
-    img6,
-    img7,
-    img8,
-    img9,
-    img10,
-    img11,
-    img12,
-      ];
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -41,7 +42,7 @@ export default function QuoteSlider() {
 
       setIndex(newIndex);
       setimage(images[Math.floor(Math.random() * images.length)]);
-    }, 2 * 60 * 1000); // كل 5 دقائق
+    }, 0.5 * 60 * 1000); // كل 5 دقائق
 
     return () => clearInterval(interval);
   }, [index]);

@@ -1,7 +1,7 @@
 import {initializeApp } from "firebase/app";
 import {getDatabase } from "firebase/database";
 import { getStorage } from 'firebase/storage';
-import { getAuth, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 
 const firebaseconfig = {
     apiKey: "AIzaSyDp8KBaKHW3tTLZ_Cu75H_qFQBOiXuoVzk",
