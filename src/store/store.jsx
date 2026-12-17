@@ -1,0 +1,923 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import Top from "../compontants/top.jsx";
+import Footer from "../compontants/footer.jsx";
+import Blocks from "../compontants/lessonBlocks.jsx";
+import { SITE_NAME, absolute, breadcrumbList, ld } from "../seo.js";
+import { BOOKS, BUNDLE, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
+import { PICKS, amazonSearch } from "./picks.js";
+import "./store.css";
+
+// ============================================================================
+// المتجر: سبعة كتب عربية تُباع من الموقع نفسه، والمال يصل إلى محفظة فودافون كاش.
+//
+// الحدّ الذي بُني عليه كل شيء هنا: الموقع لا يرى المحفظة، فلا يوجد في هذه
+// الصفحات ما يقول «تم التحقق من الدفع». الطلب يُنشأ بكود، والتحويل يصل إلى
+// المحفظة، وإنسان يراه ثم يصدر رابط تحميل موقّعًا. كل نص في هذه الصفحات يقول
+// ذلك بصراحة، لأن وعدًا لا يمكن الوفاء به أسوأ من غياب الوعد.
+// ============================================================================
+
+const money = (value) => `${value} ج.م`;
+const words = (value) => `نحو ${value.toLocaleString("en-US")} كلمة`;
+
+const Copy = ({ text, label = "انسخ" }) => {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return undefined;
+    const timer = setTimeout(() => setDone(false), 1800);
+    return () => clearTimeout(timer);
+  }, [done]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setDone(true);
+    } catch (error) {
+      setDone(false);
+    }
+  };
+  return (
+    <button type="button" className="st-copy" onClick={copy}>
+      {done ? "تم النسخ" : label}
+    </button>
+  );
+};
+
+const BuyLink = ({ slug, children, big }) => (
+  <Link className={`st-btn${big ? " st-btn--big" : ""}`} to={`/store/${slug}#buy`}>
+    {children}
+  </Link>
+);
+
+const BookCard = ({ book }) => (
+  <article className="st-card">
+    <Link className="st-card__cover" to={`/store/${book.slug}`} aria-label={book.title}>
+      <img src={book.cover} alt={`غلاف ${book.title}`} loading="lazy" width="800" height="1280" />
+    </Link>
+    <div className="st-card__body">
+      <p className="st-card__kick">{book.kicker}</p>
+      <h3 className="st-card__title">
+        <Link to={`/store/${book.slug}`}>{book.title}</Link>
+      </h3>
+      <p className="st-card__sub">{book.subtitle}</p>
+      <p className="st-card__meta">
+        {book.chapters} قسمًا · {words(book.words)}
+      </p>
+      <div className="st-card__foot">
+        <span className="st-card__price">{money(book.price)}</span>
+        <BuyLink slug={book.slug}>اشترِ</BuyLink>
+      </div>
+    </div>
+  </article>
+);
+
+// ---------------------------------------------------------------- صفحة المتجر
+
+const StoreIndex = () => {
+  const saved = totalPrice - BUNDLE.price;
+  return (
+    <>
+      <Helmet>
+        <title>{`المتجر: سبعة كتب عربية | ${SITE_NAME}`}</title>
+        <meta
+          name="description"
+          content="سبعة كتب عربية كاملة بصيغة EPUB: أربعة في المسار المهني وثلاثة في البرمجة والذكاء الاصطناعي والشبكات. تُقرأ على الهاتف والحاسوب، والدفع بفودافون كاش."
+        />
+        <link rel="canonical" href={absolute("/store")} />
+        <meta property="og:title" content={`المتجر: سبعة كتب عربية | ${SITE_NAME}`} />
+        <meta property="og:description" content="كتب عربية كاملة بصيغة EPUB، بفصل كامل تقرأه قبل الشراء." />
+        <meta property="og:url" content={absolute("/store")} />
+        <script type="application/ld+json">
+          {ld({
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            name: "متجر ByPen",
+            inLanguage: "ar",
+            url: absolute("/store"),
+            description: "سبعة كتب عربية في المسار المهني والبرمجة والذكاء الاصطناعي والشبكات.",
+          })}
+        </script>
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: SITE_NAME, path: "/" },
+              { name: "المتجر", path: "/store" },
+            ])
+          )}
+        </script>
+      </Helmet>
+      <Top />
+      <main className="st-wrap">
+        <header className="st-hero">
+          <p className="st-hero__eyebrow">المتجر</p>
+          <h1 className="st-hero__title">سبعة كتب عربية، مكتوبة كاملة، وسعرها أقل من وجبة</h1>
+          <p className="st-hero__sub">
+            كل كتاب ملف EPUB واحد يعمل على الهاتف والحاسوب وقارئ الكتب، بلا تطبيق ولا اشتراك ولا
+            حساب. تقرأ فصلًا كاملًا من أي كتاب قبل أن تدفع شيئًا.
+          </p>
+          <div className="st-hero__chips">
+            <span className="st-chip">٧ كتب</span>
+            <span className="st-chip">EPUB بلا حماية DRM</span>
+            <span className="st-chip">الدفع بفودافون كاش</span>
+            <span className="st-chip">معاينة كاملة قبل الشراء</span>
+          </div>
+        </header>
+
+        <section className="st-bundle" aria-labelledby="st-bundle-title">
+          <div>
+            <p className="st-bundle__eyebrow">أفضل سعر</p>
+            <h2 className="st-bundle__title" id="st-bundle-title">
+              {BUNDLE.title}
+            </h2>
+            <p className="st-bundle__text">
+              الكتب السبعة كلها في ملف واحد. تدفع مرة واحدة، وتوفّر {money(saved)} عن شرائها
+              منفصلة.
+            </p>
+          </div>
+          <div className="st-bundle__side">
+            <p className="st-bundle__price">{money(BUNDLE.price)}</p>
+            <p className="st-bundle__was">بدل {money(totalPrice)}</p>
+            <BuyLink slug={BUNDLE.slug} big>
+              اشترِ الحزمة
+            </BuyLink>
+          </div>
+        </section>
+
+        {["career", "tech"].map((key) => (
+          <section className="st-shelf" key={key} aria-labelledby={`st-shelf-${key}`}>
+            <div className="st-shelf__head">
+              <div>
+                <p className="st-shelf__eyebrow">{SHELVES[key].title}</p>
+                <h2 className="st-shelf__title" id={`st-shelf-${key}`}>
+                  {key === "career" ? "من السيرة إلى الراتب" : "من أول سطر كود إلى الشبكة"}
+                </h2>
+                <p className="st-shelf__note">{SHELVES[key].note}</p>
+              </div>
+            </div>
+            <div className="st-grid">
+              {shelfOf(key).map((book) => (
+                <BookCard book={book} key={book.slug} />
+              ))}
+            </div>
+          </section>
+        ))}
+
+        <section className="st-how" aria-labelledby="st-how-title">
+          <h2 className="st-shelf__title" id="st-how-title">
+            كيف تشتري في أربع خطوات
+          </h2>
+          <ol className="st-how__list">
+            <li>
+              <strong>افتح صفحة الكتاب</strong> واقرأ فصلًا كاملًا منه، والفهرس، وما فيه. لا تحتاج
+              حسابًا ولا بريدًا.
+            </li>
+            <li>
+              <strong>اكتب اسمك ورقم واتساب</strong> في خانة الشراء، فيظهر لك المبلغ وكود الطلب.
+            </li>
+            <li>
+              <strong>حوّل المبلغ إلى {WALLET.number}</strong> على {WALLET.rail} باسم{" "}
+              {WALLET.name}، وضع كود الطلب في الملاحظات إن كان تطبيقك يسمح بها.
+            </li>
+            <li>
+              <strong>أرسل صورة التحويل على واتساب</strong> بالزر الذي يظهر بعد الطلب. يراجعها إنسان،
+              ثم يصلك رابط تحميل خاص بك.
+            </li>
+          </ol>
+          <p className="st-honest">
+            بصراحة: التحويل على المحفظة لا يراه الموقع ولا يستطيع أن يتأكد منه آليًا، فالمراجعة
+            بشرية وقد تتأخر ساعات. كود الطلب هو ما يربط تحويلك بكتابك، فلا تحوّل بدونه.
+          </p>
+        </section>
+
+        <section className="st-faq" aria-labelledby="st-faq-title">
+          <h2 className="st-shelf__title" id="st-faq-title">
+            أسئلة تُسأل قبل الدفع
+          </h2>
+          {[
+            {
+              q: "ما الصيغة التي أستلمها؟",
+              a: "ملف EPUB واحد لكل كتاب، بلا حماية DRM، يفتح على تطبيق الكتب في الهاتف، وعلى Kindle أو Calibre أو أي قارئ على الحاسوب. لا يوجد ملف PDF.",
+            },
+            {
+              q: "هل أستطيع القراءة قبل الشراء؟",
+              a: "نعم. كل صفحة كتاب فيها فصل كامل مفتوح بلا تسجيل، وفهرس الكتاب كله. لا تشترِ كتابًا قبل أن تقرأ منه.",
+            },
+            {
+              q: "كم ينتظر رابط التحميل؟",
+              a: "يصلك على واتساب بعد مراجعة التحويل. في الغالب خلال ساعات، وقد يكون أطول. الكود الذي يصلك في صفحة الطلب هو مرجعك إن احتجت أن تسأل.",
+            },
+            {
+              q: "هل يمكنني استرجاع المال؟",
+              a: "إن كان الملف لا يفتح عندك أو أرسلت المبلغ ولم يصلك شيء، أرسل رسالة على واتساب بالكود ويُرجَع المبلغ أو يُرسَل الملف مرة أخرى. لا يُرجَع المال بعد تحميل الملف، لأنه نسخة لا تُسترد.",
+            },
+            {
+              q: "هل أستطيع شراء الحزمة بدل كتاب واحد؟",
+              a: `نعم، الحزمة فيها السبعة بسعر ${money(BUNDLE.price)} بدل ${money(totalPrice)}. تصل كملف مضغوط واحد فيه سبعة كتب، أو سبعة روابط منفصلة إن طلبت ذلك.`,
+            },
+          ].map((item) => (
+            <details className="st-faq__item" key={item.q}>
+              <summary>{item.q}</summary>
+              <p>{item.a}</p>
+            </details>
+          ))}
+        </section>
+
+        <section className="st-cross">
+          <p>
+            تبحث عن جهاز أو كتاب قبل أن تشتري؟ اقرأ{" "}
+            <Link to="/picks">صفحات الترشيحات</Link>: ما يهم فعلًا في لابتوب البرمجة، وكيف تختار
+            كتابًا لا يُضيع وقتك.
+          </p>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+// ------------------------------------------------------------- صندوق الشراء
+
+const OrderBox = ({ slug, title, price }) => {
+  const [step, setStep] = useState("form");
+  const [form, setForm] = useState({ name: "", phone: "", email: "" });
+  const [order, setOrder] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (form.name.trim().length < 2) {
+      setError("اكتب اسمك، ولو كلمة واحدة.");
+      return;
+    }
+    if (form.phone.replace(/\D/g, "").length < 10) {
+      setError("رقم الواتساب ناقص. اكتبه بالكامل مع مفتاح الشبكة.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=order", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ book: slug, amount: price, ...form }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setError(data.message || "تعذّر إنشاء الطلب الآن. جرّب مرة أخرى بعد قليل.");
+      } else {
+        setOrder(data);
+        setStep("pay");
+      }
+    } catch (fetchError) {
+      setError("تعذّر الوصول إلى الخادم. تحقّق من الاتصال، أو أرسل رسالة واتساب مباشرة.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (step === "pay" && order) {
+    return (
+      <section className="st-order st-order--pay" id="buy" aria-labelledby="st-pay-title">
+        <div className="st-order__head">
+          <p className="st-order__eyebrow">الخطوة الثانية</p>
+          <h2 className="st-order__title" id="st-pay-title">
+            حوّل {money(order.amount)} ثم أرسل صورة التحويل
+          </h2>
+          <p className="st-order__sub">
+            الكتاب: {order.book.title} · الاسم: {form.name}
+          </p>
+        </div>
+
+        <div className="st-pay">
+          <div className="st-pay__row">
+            <span className="st-pay__label">المبلغ</span>
+            <span className="st-pay__value">{money(order.amount)}</span>
+          </div>
+          <div className="st-pay__row">
+            <span className="st-pay__label">رقم المحفظة ({order.wallet.rail})</span>
+            <span className="st-pay__value st-pay__value--num" dir="ltr">
+              {order.wallet.number}
+            </span>
+            <Copy text={order.wallet.number} label="انسخ الرقم" />
+          </div>
+          <div className="st-pay__row">
+            <span className="st-pay__label">الاسم على المحفظة</span>
+            <span className="st-pay__value">{order.wallet.name}</span>
+          </div>
+          <div className="st-pay__row st-pay__row--code">
+            <span className="st-pay__label">كود الطلب (ضعه في الملاحظات)</span>
+            <span className="st-pay__value st-pay__value--code" dir="ltr">
+              {order.code}
+            </span>
+            <Copy text={order.code} label="انسخ الكود" />
+          </div>
+        </div>
+
+        <p className="st-pay__note">
+          إن لم يكن في تطبيق المحفظة خانة ملاحظات، أرسل الكود في رسالة واتساب قبل التحويل أو معه.
+          الكود هو الشيء الوحيد الذي يربط تحويلك بالكتاب.
+        </p>
+
+        <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
+          أرسل صورة التحويل على واتساب
+        </a>
+
+        <p className="st-honest st-honest--tight">
+          هذا الزر يفتح واتساب برسالة فيها الكود والكتاب والمبلغ. أرفق صورة التحويل في نفس
+          المحادثة. يراجعها إنسان ثم يصلك رابط تحميل خاص بك، صالح ٣٠ يومًا. لا يوجد تحقق آلي من
+          التحويل، ولا تدّعي هذه الصفحة عكسه.
+        </p>
+
+        <div className="st-order__keep">
+          <p>
+            احفظ هذا الكود: <strong dir="ltr">{order.code}</strong>. لو أغلقت الصفحة، أرسل الكود
+            على واتساب وستجد طلبك.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="st-order" id="buy" aria-labelledby="st-order-title">
+      <div className="st-order__head">
+        <p className="st-order__eyebrow">الشراء</p>
+        <h2 className="st-order__title" id="st-order-title">
+          {title}
+        </h2>
+        <p className="st-order__price">
+          {money(price)} <span>دفعة واحدة، بلا اشتراك</span>
+        </p>
+      </div>
+
+      <form className="st-form" onSubmit={submit} noValidate>
+        <label className="st-field">
+          <span>الاسم</span>
+          <input
+            type="text"
+            value={form.name}
+            autoComplete="name"
+            placeholder="اسمك كما تريد أن يظهر"
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+          />
+        </label>
+        <label className="st-field">
+          <span>رقم واتساب</span>
+          <input
+            type="tel"
+            value={form.phone}
+            autoComplete="tel"
+            dir="ltr"
+            placeholder="01xxxxxxxxx"
+            onChange={(event) => setForm({ ...form, phone: event.target.value })}
+          />
+        </label>
+        <label className="st-field">
+          <span>
+            بريد إلكتروني <em>(اختياري)</em>
+          </span>
+          <input
+            type="email"
+            value={form.email}
+            autoComplete="email"
+            dir="ltr"
+            placeholder="you@example.com"
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+          />
+        </label>
+        {error ? <p className="st-error">{error}</p> : null}
+        <button className="st-btn st-btn--big st-btn--full" type="submit" disabled={busy}>
+          {busy ? "جارٍ إنشاء الطلب…" : `أنشئ الطلب · ${money(price)}`}
+        </button>
+        <p className="st-form__note">
+          الرقم يُستخدم لمرة واحدة: لمراجعة التحويل وإرسال رابط التحميل. لا حساب، ولا بريد تسويقي.
+        </p>
+      </form>
+    </section>
+  );
+};
+
+// ------------------------------------------------------------- صفحة الكتاب
+
+const BookPage = () => {
+  const { slug } = useParams();
+  const book = bySlug(slug);
+  const bundle = slug === BUNDLE.slug;
+
+  if (!book && !bundle) {
+    return (
+      <>
+        <Top />
+        <main className="st-wrap st-missing">
+          <h1>لا يوجد كتاب بهذا الرابط</h1>
+          <p>ربما تغيّر اسمه. كل الكتب في صفحة واحدة.</p>
+          <Link className="st-btn" to="/store">
+            إلى المتجر
+          </Link>
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  if (bundle) return <BundlePage />;
+
+  const title = `${book.title} | متجر ${SITE_NAME}`;
+  const description = book.blurb.slice(0, 180);
+  return (
+    <>
+      <Helmet>
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="canonical" href={absolute(`/store/${book.slug}`)} />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={absolute(`/store/${book.slug}`)} />
+        <meta property="og:image" content={absolute(book.cover)} />
+        <meta property="og:type" content="book" />
+        <script type="application/ld+json">
+          {ld({
+            "@context": "https://schema.org",
+            "@type": "Book",
+            name: book.title,
+            alternateName: book.subtitle,
+            author: { "@type": "Person", name: book.author },
+            inLanguage: "ar",
+            bookFormat: "https://schema.org/EBook",
+            numberOfPages: undefined,
+            description: book.blurb,
+            image: absolute(book.cover),
+            url: absolute(`/store/${book.slug}`),
+            offers: {
+              "@type": "Offer",
+              price: book.price,
+              priceCurrency: "EGP",
+              availability: "https://schema.org/InStock",
+              url: absolute(`/store/${book.slug}`),
+            },
+          })}
+        </script>
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: SITE_NAME, path: "/" },
+              { name: "المتجر", path: "/store" },
+              { name: book.title, path: `/store/${book.slug}` },
+            ])
+          )}
+        </script>
+      </Helmet>
+      <Top />
+      <main className="st-wrap">
+        <nav className="st-crumbs" aria-label="مسار الصفحة">
+          <Link to="/">{SITE_NAME}</Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/store">المتجر</Link>
+          <span aria-hidden="true">/</span>
+          <span>{book.title}</span>
+        </nav>
+
+        <article className="st-book">
+          <div className="st-book__head">
+            <div className="st-book__cover">
+              <img src={book.cover} alt={`غلاف ${book.title}`} width="800" height="1280" />
+            </div>
+            <div className="st-book__info">
+              <p className="st-card__kick">{book.kicker}</p>
+              <h1 className="st-book__title">{book.title}</h1>
+              <p className="st-book__sub">{book.subtitle}</p>
+              <ul className="st-meta">
+                <li>{book.chapters} قسمًا</li>
+                <li>{words(book.words)}</li>
+                <li>EPUB بلا DRM</li>
+                <li>لغة عربية</li>
+              </ul>
+              <p className="st-book__blurb">{book.blurb}</p>
+              <ul className="st-bullets">
+                {book.bullets.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
+                ))}
+              </ul>
+              <div className="st-book__buy">
+                <span className="st-book__price">{money(book.price)}</span>
+                <BuyLink slug={book.slug} big>
+                  اشترِ واقرأ الآن
+                </BuyLink>
+              </div>
+              <p className="st-book__fine">
+                تدفع بفودافون كاش، ويصلك رابط التحميل على واتساب بعد مراجعة التحويل.
+              </p>
+            </div>
+          </div>
+
+          <div className="st-cols">
+            <section className="st-panel" aria-labelledby="st-toc">
+              <h2 className="st-panel__title" id="st-toc">
+                الفهرس
+              </h2>
+              <ol className="st-toc">
+                {book.toc.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ol>
+            </section>
+
+            <section className="st-panel st-panel--sample" aria-labelledby="st-sample">
+              <div className="st-sample__head">
+                <h2 className="st-panel__title" id="st-sample">
+                  اقرأ فصلًا كاملًا قبل أن تدفع
+                </h2>
+                <p className="st-sample__note">{book.sample.title}</p>
+              </div>
+              <Blocks blocks={book.sample.blocks} dir="rtl" lang="ar" />
+              <div className="st-sample__end">
+                <p>
+                  هذا فصل كامل من الكتاب، بلا قطع ولا تسجيل. بقية الكتاب {book.chapters} قسمًا
+                  بنفس الطريقة.
+                </p>
+                <BuyLink slug={book.slug} big>
+                  اشترِ الكتاب · {money(book.price)}
+                </BuyLink>
+              </div>
+            </section>
+          </div>
+
+          <OrderBox slug={book.slug} title={`اطلب: ${book.title}`} price={book.price} />
+        </article>
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+const BundlePage = () => (
+  <>
+    <Helmet>
+      <title>{`${BUNDLE.title} | متجر ${SITE_NAME}`}</title>
+      <meta
+        name="description"
+        content={`الكتب السبعة كلها بسعر ${BUNDLE.price} جنيهًا بدل ${totalPrice}. ملف واحد أو سبعة روابط، والدفع بفودافون كاش.`}
+      />
+      <link rel="canonical" href={absolute(`/store/${BUNDLE.slug}`)} />
+    </Helmet>
+    <Top />
+    <main className="st-wrap">
+      <nav className="st-crumbs" aria-label="مسار الصفحة">
+        <Link to="/">{SITE_NAME}</Link>
+        <span aria-hidden="true">/</span>
+        <Link to="/store">المتجر</Link>
+        <span aria-hidden="true">/</span>
+        <span>الحزمة</span>
+      </nav>
+      <article className="st-book">
+        <div className="st-book__head st-book__head--bundle">
+          <div className="st-bundle-covers">
+            {BOOKS.map((item) => (
+              <img key={item.slug} src={item.cover} alt={`غلاف ${item.title}`} loading="lazy" />
+            ))}
+          </div>
+          <div className="st-book__info">
+            <p className="st-card__kick">أفضل سعر</p>
+            <h1 className="st-book__title">الحزمة الكاملة</h1>
+            <p className="st-book__sub">
+              الكتب السبعة كلها: المسار المهني الأربعة، والبرمجة والذكاء الاصطناعي والشبكات.
+            </p>
+            <ul className="st-meta">
+              <li>٧ كتب</li>
+              <li>{BOOKS.reduce((sum, item) => sum + item.chapters, 0)} قسمًا</li>
+              <li>ملف ZIP أو سبعة روابط</li>
+            </ul>
+            <ul className="st-bullets">
+              {BOOKS.map((item) => (
+                <li key={item.slug}>
+                  <Link to={`/store/${item.slug}`}>{item.title}</Link> — {item.subtitle}
+                </li>
+              ))}
+            </ul>
+            <div className="st-book__buy">
+              <span className="st-book__price">{money(BUNDLE.price)}</span>
+              <span className="st-book__was">بدل {money(totalPrice)}</span>
+              <BuyLink slug={BUNDLE.slug} big>
+                اشترِ الحزمة
+              </BuyLink>
+            </div>
+          </div>
+        </div>
+        <OrderBox slug={BUNDLE.slug} title="اطلب: الحزمة الكاملة" price={BUNDLE.price} />
+      </article>
+    </main>
+    <Footer />
+  </>
+);
+
+// ------------------------------------------------------- صفحة إصدار الروابط
+
+// هذه الصفحة ليست للزائر: من يملك المحفظة يفتحها بعد أن يرى التحويل، فيصدر
+// رابط تحميل موقّعًا لصاحب الطلب. المفتاح يُدخل هنا ويُتحقق منه على الخادم،
+// ولا يوجد مفتاح مكتوب في هذه الصفحة.
+const ReleasePage = () => {
+  const [form, setForm] = useState({ key: "", book: "programming", label: "" });
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+  const [state, setState] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/store?a=state")
+      .then((response) => response.json())
+      .then((data) => {
+        if (alive) setState(data);
+      })
+      .catch(() => {
+        if (alive) setState({ ok: false });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setResult(null);
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=release", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) setError(data.message || "تعذّر إصدار الرابط.");
+      else setResult(data);
+    } catch (fetchError) {
+      setError("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Helmet>
+        <title>إصدار رابط تحميل | ByPen</title>
+        <meta name="robots" content="noindex,nofollow" />
+      </Helmet>
+      <Top />
+      <main className="st-wrap st-release">
+        <h1 className="st-hero__title">إصدار رابط تحميل بعد تحويل مؤكَّد</h1>
+        <p className="st-hero__sub">
+          هذه الصفحة لمن يرى المحفظة. لا تُصدر رابطًا قبل أن ترى التحويل بمبلغه في المحفظة، لأن
+          الرابط هو الكتاب نفسه.
+        </p>
+
+        {state && state.ok === false ? (
+          <p className="st-error">تعذّر قراءة حالة الخادم. تحقّق من الاتصال.</p>
+        ) : null}
+        {state && state.ok && state.delivery === false ? (
+          <p className="st-honest st-honest--tight">
+            التسليم غير مهيّأ: أضف متغيّر البيئة <code>STORE_SECRET</code> في Vercel (أي نص طويل
+            عشوائي) ثم أعد النشر. قبل ذلك يمكنك إرسال ملف EPUB يدويًا من مستودع الموقع، مجلد{" "}
+            <code>books</code>.
+          </p>
+        ) : null}
+
+        <form className="st-form st-form--release" onSubmit={submit} noValidate>
+          <label className="st-field">
+            <span>المفتاح</span>
+            <input
+              type="password"
+              value={form.key}
+              dir="ltr"
+              autoComplete="off"
+              onChange={(event) => setForm({ ...form, key: event.target.value })}
+            />
+          </label>
+          <label className="st-field">
+            <span>الكتاب</span>
+            <select value={form.book} onChange={(event) => setForm({ ...form, book: event.target.value })}>
+              {BOOKS.map((item) => (
+                <option value={item.slug} key={item.slug}>
+                  {item.title} — {money(item.price)}
+                </option>
+              ))}
+              <option value="bundle">الحزمة الكاملة — {money(BUNDLE.price)}</option>
+            </select>
+          </label>
+          <label className="st-field">
+            <span>
+              اسم صاحب الطلب أو رقمه <em>(اختياري، للتوثيق)</em>
+            </span>
+            <input
+              type="text"
+              value={form.label}
+              onChange={(event) => setForm({ ...form, label: event.target.value })}
+            />
+          </label>
+          {error ? <p className="st-error">{error}</p> : null}
+          <button className="st-btn st-btn--big" type="submit" disabled={busy}>
+            {busy ? "جارٍ الإصدار…" : "أصدر رابط التحميل"}
+          </button>
+        </form>
+
+        {result ? (
+          <div className="st-release__result">
+            <p className="st-pay__label">الرابط ({result.book.title})</p>
+            <p className="st-release__url" dir="ltr">
+              {result.url}
+            </p>
+            <div className="st-release__actions">
+              <Copy text={result.url} label="انسخ الرابط" />
+              <a
+                className="st-btn st-btn--wa"
+                href={`https://wa.me/?text=${encodeURIComponent(result.url)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                أرسله على واتساب
+              </a>
+            </div>
+            <p className="st-form__note">
+              صالح {result.days} يومًا من الآن. بعد ذلك أعد إصداره من نفس الصفحة.
+            </p>
+          </div>
+        ) : null}
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+// ------------------------------------------------------------ صفحات الترشيحات
+
+const Disclosure = () => (
+  <p className="st-picks-note">
+    في هذه الصفحة روابط إلى أمازون مصر. إن اشتريت من رابط منها فقد أحصل على عمولة، والسعر الذي
+    تدفعه لا يتغير. لا يوجد في الصفحة سعر مكتوب، لأن الأسعار تتغير كل شهر: الرابط يفتح السعر
+    الحالي.
+  </p>
+);
+
+const PicksIndex = () => (
+  <>
+    <Helmet>
+      <title>{`ترشيحات: جهاز وكتاب قبل أن تبدأ | ${SITE_NAME}`}</title>
+      <meta
+        name="description"
+        content="أربع صفحات قرار: لابتوب البرمجة الأول، كتب جافاسكريبت، تعلّم الشبكات، وقوالب السيرة الذاتية. معايير واضحة وما لا يستحق دفعك."
+      />
+      <link rel="canonical" href={absolute("/picks")} />
+    </Helmet>
+    <Top />
+    <main className="st-wrap">
+      <header className="st-hero">
+        <p className="st-hero__eyebrow">ترشيحات</p>
+        <h1 className="st-hero__title">قبل أن تشتري جهازًا أو كتابًا، اعرف ما يُقاس عليه</h1>
+        <p className="st-hero__sub">
+          أربع صفحات لكل قرار يقع فيه المبتدئ في مصر: لابتوب البرمجة الأول، كتاب جافاسكريبت، طريق
+          تعلّم الشبكات، وقوالب السيرة الذاتية. كل صفحة تشرح المعيار أولًا، ثم تقترح ما تشتريه.
+        </p>
+      </header>
+      <Disclosure />
+      <div className="st-grid st-grid--picks">
+        {PICKS.map((pick) => (
+          <Link className="st-pick-card" to={`/picks/${pick.slug}`} key={pick.slug}>
+            <p className="st-card__kick">{pick.kicker}</p>
+            <h2>{pick.title}</h2>
+            <p>{pick.description}</p>
+            <span className="st-pick-card__more">اقرأ الصفحة</span>
+          </Link>
+        ))}
+      </div>
+    </main>
+    <Footer />
+  </>
+);
+
+const PickPage = () => {
+  const { slug } = useParams();
+  const pick = useMemo(() => PICKS.find((item) => item.slug === slug), [slug]);
+
+  if (!pick) {
+    return (
+      <>
+        <Top />
+        <main className="st-wrap st-missing">
+          <h1>لا توجد صفحة بهذا الرابط</h1>
+          <Link className="st-btn" to="/picks">
+            إلى الترشيحات
+          </Link>
+        </main>
+        <Footer />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Helmet>
+        <title>{`${pick.title} | ${SITE_NAME}`}</title>
+        <meta name="description" content={pick.description} />
+        <link rel="canonical" href={absolute(`/picks/${pick.slug}`)} />
+        <meta property="og:title" content={pick.title} />
+        <meta property="og:description" content={pick.description} />
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: SITE_NAME, path: "/" },
+              { name: "ترشيحات", path: "/picks" },
+              { name: pick.title, path: `/picks/${pick.slug}` },
+            ])
+          )}
+        </script>
+      </Helmet>
+      <Top />
+      <main className="st-wrap st-pick">
+        <nav className="st-crumbs" aria-label="مسار الصفحة">
+          <Link to="/">{SITE_NAME}</Link>
+          <span aria-hidden="true">/</span>
+          <Link to="/picks">ترشيحات</Link>
+          <span aria-hidden="true">/</span>
+          <span>{pick.kicker}</span>
+        </nav>
+        <article>
+          <header className="st-pick__head">
+            <p className="st-hero__eyebrow">{pick.kicker}</p>
+            <h1>{pick.title}</h1>
+            <p className="st-pick__lead">{pick.lead}</p>
+            <p className="st-pick__meta">آخر مراجعة: {pick.updated}</p>
+          </header>
+
+          {pick.sections.map((section) => (
+            <section className="st-pick__section" key={section.h}>
+              <h2>{section.h}</h2>
+              {section.p.map((paragraph) => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+              {section.list ? (
+                <ul>
+                  {section.list.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          ))}
+
+          <section className="st-pick__section">
+            <h2>ما أرشّحه</h2>
+            <div className="st-pick__grid">
+              {pick.picks.map((item) => (
+                <div className="st-pick__item" key={item.name}>
+                  <h3>{item.name}</h3>
+                  <p>{item.why}</p>
+                  <a
+                    className="st-btn st-btn--ghost"
+                    href={amazonSearch(item.query)}
+                    target="_blank"
+                    rel="sponsored nofollow noopener noreferrer"
+                  >
+                    شوف السعر على أمازون مصر
+                  </a>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {pick.faq ? (
+            <section className="st-pick__section">
+              <h2>أسئلة سريعة</h2>
+              {pick.faq.map((item) => (
+                <details className="st-faq__item" key={item.q}>
+                  <summary>{item.q}</summary>
+                  <p>{item.a}</p>
+                </details>
+              ))}
+            </section>
+          ) : null}
+
+          <section className="st-pick__section st-pick__section--honest">
+            <h2>ما لا أستطيع أن أضمنه</h2>
+            <p>{pick.honest}</p>
+          </section>
+
+          {pick.bypen ? (
+            <section className="st-cross st-cross--tight">
+              <p>
+                وإن أردت أن تبدأ من كتاب عربي مكتوب لهذا الغرض:{" "}
+                <Link to={`/store/${pick.bypen}`}>اقرأ فصلًا كاملًا قبل أن تشتري</Link>.
+              </p>
+            </section>
+          ) : null}
+
+          <Disclosure />
+        </article>
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+export { StoreIndex, BookPage, ReleasePage, PicksIndex, PickPage };

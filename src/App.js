@@ -14,6 +14,7 @@ import ToolsPage from './compontants/tools.jsx';
 import PlaygroundPage from './compontants/playground.jsx';
 import SearchPage from './compontants/search.jsx';
 import TabBar from './compontants/tabBar.jsx';
+import { StoreIndex, BookPage, ReleasePage, PicksIndex, PickPage } from './store/store.jsx';
 
 function App() {
   return (
@@ -38,6 +39,12 @@ function App() {
         <Route path='/tools' element={<ToolsPage />} />
         <Route path='/tools/playground' element={<PlaygroundPage />} />
         <Route path='/search' element={<SearchPage />} />
+        {/* المتجر: صفحة الإصدار قبل /store/:slug، وإلا أخذها المسار العام. */}
+        <Route path='/store' element={<StoreIndex />} />
+        <Route path='/store/release' element={<ReleasePage />} />
+        <Route path='/store/:slug' element={<BookPage />} />
+        <Route path='/picks' element={<PicksIndex />} />
+        <Route path='/picks/:slug' element={<PickPage />} />
         <Route path='/:typeArticle' element={<ArticleBox />} />
         <Route path='*' element={<ArticleBox />} />
       </Routes>

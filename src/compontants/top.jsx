@@ -95,6 +95,16 @@ const Top = () => {
           >
             {t(lang, "learn")}
           </Link>
+          <Link
+            to="/store"
+            className={`site-nav__link${
+              pathname.toLowerCase().startsWith("/store") || pathname.toLowerCase().startsWith("/picks")
+                ? " is-active"
+                : ""
+            }`}
+          >
+            {lang === "ar" ? "الكتب" : "Books"}
+          </Link>
         </nav>
 
         {showSearch ? (

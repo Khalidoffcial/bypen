@@ -14,6 +14,38 @@ import LearnTracksTeaser from "./compontants/learnTeaser.jsx";
 import { usePrefs } from "./compontants/prefs.jsx";
 import { t } from "./compontants/strings.js";
 import { SITE_NAME, SITE_TITLE, SITE_DESCRIPTION, OG_IMAGE, absolute, ld } from "./seo.js";
+import { BOOKS, BUNDLE } from "./store/books.js";
+
+// شريط المتجر في الرئيسية: ثلاثة أغلفة وسعر، فلا يحتاج الزائر إلى تنقل ليعرف
+// أن هناك كتبًا. الفصل الكامل المفتوح هو ما يجعل الشراء قرارًا لا مغامرة.
+const StoreTeaser = () => (
+  <section className="home-section st-teaser" aria-labelledby="home-store">
+    <div className="panel__head">
+      <div>
+        <p className="panel__eyebrow">المتجر</p>
+        <h2 className="panel__title" id="home-store">
+          سبعة كتب عربية كاملة، تُقرأ على هاتفك
+        </h2>
+      </div>
+      <Link className="panel__more" to="/store">
+        كل الكتب
+      </Link>
+    </div>
+    <div className="st-teaser__grid">
+      {BOOKS.slice(0, 4).map((book) => (
+        <Link className="st-teaser__item" to={`/store/${book.slug}`} key={book.slug}>
+          <img src={book.cover} alt="" loading="lazy" width="800" height="1280" />
+          <span className="st-teaser__title">{book.title}</span>
+          <em className="st-teaser__price">{book.price} ج.م</em>
+        </Link>
+      ))}
+    </div>
+    <p className="st-teaser__note">
+      كل كتاب فيه فصل كامل مفتوح قبل الدفع، والحزمة السبعة بـ{BUNDLE.price} ج.م. الدفع بفودافون
+      كاش، والملف يوصلك على واتساب.
+    </p>
+  </section>
+);
 
 // الصفحة الرئيسية: مدخل واضح إلى ما يفيد الزائر أولًا (الدورات والأدلة)،
 // ثم لوحات اليوم التي تعطيه سببًا للعودة، ثم أرشيف المقالات في آخر الصفحة.
@@ -70,6 +102,8 @@ const HomePage = () => {
         <StreamCard className="home-stream" />
 
         <CoursesTeaser />
+
+        <StoreTeaser />
 
         <LearnTracksTeaser />
 
