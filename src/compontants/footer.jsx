@@ -12,10 +12,10 @@ import { t } from "./strings.js";
 export const INSTAPAY_URL = "";
 
 // أرقام الدعم: كل رقم محفوظ مجزأً في الحزمة ولا يُركب إلا بعد ضغط "إظهار الرقم".
-// إنستاباي: ‎+201014647014 — فودافون كاش: 01027728597
+// لا رقم محفظة هنا: رقم لم يوافق صاحبه على نشره لا يُعرض، ولو خلف زر.
+// إنستاباي: ‎+201014647014
 const SUPPORT = [
   { key: "instapay", chunks: ["7014", "464", "101", "+20"], order: [3, 2, 1, 0], gap: "" },
-  { key: "vodafone", chunks: ["8597", "772", "0102"], order: [2, 1, 0], gap: " " },
 ];
 
 const assemble = (item) => item.order.map((index) => item.chunks[index]).join(item.gap);

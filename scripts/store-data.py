@@ -117,7 +117,7 @@ head = '''// ما استُخرج من ملفات EPUB نفسها: الوصف، �
 
 import { CATALOG } from "./catalog.js";
 
-export { CATALOG, BUNDLE, BUNDLE_SAVING, SHELVES, WALLET, AFFILIATE_TAG } from "./catalog.js";
+export { CATALOG, BUNDLE, BUNDLE_SAVING, SHELVES, WALLET, PAY_PENDING, AFFILIATE_TAG } from "./catalog.js";
 
 const FACTS = '''
 

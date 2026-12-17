@@ -5,7 +5,7 @@ import Top from "../compontants/top.jsx";
 import Footer from "../compontants/footer.jsx";
 import Blocks from "../compontants/lessonBlocks.jsx";
 import { SITE_NAME, absolute, breadcrumbList, ld } from "../seo.js";
-import { BOOKS, BUNDLE, BUNDLE_SAVING, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
+import { BOOKS, BUNDLE, BUNDLE_SAVING, PAY_PENDING, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
 import { PICKS, amazonSearch } from "./picks.js";
 import "./store.css";
 
@@ -184,8 +184,14 @@ const StoreIndex = () => {
               <strong>اكتب اسمك ورقم واتساب</strong> في خانة الشراء، فيظهر لك المبلغ وكود الطلب.
             </li>
             <li>
-              <strong>حوّل المبلغ إلى {WALLET.number}</strong> على {WALLET.rail} باسم{" "}
-              {WALLET.name}، وضع كود الطلب في الملاحظات إن كان تطبيقك يسمح بها.
+              {WALLET.number ? (
+                <>
+                  <strong>حوّل المبلغ إلى {WALLET.number}</strong> على {WALLET.rail} باسم{" "}
+                  {WALLET.name}، وضع كود الطلب في الملاحظات إن كان تطبيقك يسمح بها.
+                </>
+              ) : (
+                <strong>{PAY_PENDING}</strong>
+              )}
             </li>
             <li>
               <strong>أرفق صورة التحويل في نفس الصفحة</strong>، فيُفتح التحميل في الحال بلا انتظار
@@ -378,9 +384,11 @@ const OrderBox = ({ slug, title, price }) => {
           </p>
         </div>
 
-        <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
-          راسلنا على واتساب
-        </a>
+        {order.wa ? (
+          <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
+            راسلنا على واتساب
+          </a>
+        ) : null}
       </section>
     );
   }
@@ -404,17 +412,26 @@ const OrderBox = ({ slug, title, price }) => {
             <span className="st-pay__label">المبلغ</span>
             <span className="st-pay__value">{money(order.amount)}</span>
           </div>
-          <div className="st-pay__row">
-            <span className="st-pay__label">رقم المحفظة ({order.wallet.rail})</span>
-            <span className="st-pay__value st-pay__value--num" dir="ltr">
-              {order.wallet.number}
-            </span>
-            <Copy text={order.wallet.number} label="انسخ الرقم" />
-          </div>
-          <div className="st-pay__row">
-            <span className="st-pay__label">الاسم على المحفظة</span>
-            <span className="st-pay__value">{order.wallet.name}</span>
-          </div>
+          {order.wallet.number ? (
+            <>
+              <div className="st-pay__row">
+                <span className="st-pay__label">رقم المحفظة ({order.wallet.rail})</span>
+                <span className="st-pay__value st-pay__value--num" dir="ltr">
+                  {order.wallet.number}
+                </span>
+                <Copy text={order.wallet.number} label="انسخ الرقم" />
+              </div>
+              <div className="st-pay__row">
+                <span className="st-pay__label">الاسم على المحفظة</span>
+                <span className="st-pay__value">{order.wallet.name}</span>
+              </div>
+            </>
+          ) : (
+            <div className="st-pay__row">
+              <span className="st-pay__label">وسيلة الدفع</span>
+              <span className="st-pay__value">{PAY_PENDING}</span>
+            </div>
+          )}
           <div className="st-pay__row st-pay__row--code">
             <span className="st-pay__label">كود الطلب (ضعه في الملاحظات)</span>
             <span className="st-pay__value st-pay__value--code" dir="ltr">
@@ -459,16 +476,18 @@ const OrderBox = ({ slug, title, price }) => {
         ) : (
           <div className="st-fallback">
             <p className="st-honest st-honest--tight">
-              استلام الإيصال على الموقع غير مفعّل بعد. أرسل صورة التحويل على واتساب بالزر أدناه،
-              ويصلك الكتاب مباشرة. لا يوجد هنا زر يعِد بشيء لا يعمل.
+              استلام الإيصال على الموقع غير مفعّل بعد، ووسيلة الدفع لم تُعلَن بعد. لا يوجد هنا زر
+              يعِد بشيء لا يعمل: الشراء يفتح عندما يُعلَن الرقم ويُفعّل الاستلام.
             </p>
-            <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
-              أرسل صورة التحويل على واتساب
-            </a>
+            {order.wa ? (
+              <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
+                أرسل صورة التحويل على واتساب
+              </a>
+            ) : null}
           </div>
         )}
 
-        {uploadOpen && error ? (
+        {uploadOpen && error && order.wa ? (
           <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
             أو أرسل الإيصال على واتساب
           </a>

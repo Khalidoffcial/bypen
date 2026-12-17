@@ -13,7 +13,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
-import { CATALOG, BUNDLE, WALLET } from "../src/store/catalog.js";
+import { CATALOG, BUNDLE, PAY_PENDING, WALLET } from "../src/store/catalog.js";
 
 const SITE = "https://bypen.vercel.app";
 const TOKEN_DAYS = 30;
@@ -231,6 +231,8 @@ const waLink = (book, amount, code, name) => {
   ]
     .filter(Boolean)
     .join("\n");
+  // لا رقم محفظة معلن، فلا رابط واتساب: الزر يختفي بدل أن يذهب إلى رقم مخمَّن.
+  if (!WALLET.number) return "";
   return `https://wa.me/20${WALLET.number.replace(/^0/, "")}?text=${encodeURIComponent(text)}`;
 };
 
