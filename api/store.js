@@ -13,7 +13,7 @@ import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
-import { CATALOG, BUNDLE, PAY_PENDING, WALLET } from "../src/store/catalog.js";
+import { CATALOG, BUNDLE, INSTAPAY, PAY_PENDING, WALLET } from "../src/store/catalog.js";
 
 const SITE = "https://bypen.vercel.app";
 const TOKEN_DAYS = 30;
@@ -74,6 +74,11 @@ const blobSdk = async () => {
 };
 
 const storageConfigured = () => Boolean(localDir() || process.env.BLOB_READ_WRITE_TOKEN);
+
+// بوابة البيع. مستقلة عن التخزين وعن المفتاح: تخزين جاهز لا يعني بيعًا مفتوحًا.
+// مغلقة افتراضيًا، ولا يفتحها إلا STORE_SALES=on صريحًا في بيئة الخادم. وهي تمنع
+// استلام الإيصال أصلًا، فلا يُسجَّل طلب ولا يُصدر رابط.
+const salesOpen = () => process.env.STORE_SALES === "on";
 
 // إيصال التحويل صورة فيها اسم المشتري ورقمه ومبلغه، وكتاب مدفوع لا يجوز أن
 // يُقرأ رابطه. كلاهما يُخزَّن مشفّرًا بمفتاح من STORE_SECRET، ويُفكّ على الخادم
@@ -258,20 +263,9 @@ const clean = (value, max) => String(value || "").trim().slice(0, max);
 const phoneDigits = (value) => String(value || "").replace(/[^\d]/g, "");
 const codePattern = /^BYP-[2-9A-HJ-NP-Z]{5}$/;
 
-const waLink = (book, amount, code, name) => {
-  const title = TITLES[book];
-  const text = [
-    `السلام عليكم، حوّلت ${amount} جنيهًا لكتاب «${title}».`,
-    `كود الطلب: ${code}`,
-    name ? `الاسم: ${name}` : "",
-    "سأرسل صورة التحويل في هذه المحادثة.",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  // لا رقم محفظة معلن، فلا رابط واتساب: الزر يختفي بدل أن يذهب إلى رقم مخمَّن.
-  if (!WALLET.number) return "";
-  return `https://wa.me/20${WALLET.number.replace(/^0/, "")}?text=${encodeURIComponent(text)}`;
-};
+// لا رابط واتساب في المتجر: الرقمان المعلنان للتحويل فقط، ولا يفتح الموقع
+// محادثة مع أحدهما. الحقل يبقى فارغًا لأن الواجهة تخفي الزر حين يفرغ.
+const waLink = () => "";
 
 const orderName = (code) => `store/orders/${code}.json`;
 
@@ -317,7 +311,10 @@ const createOrder = (req, res) => {
     amount,
     currency: "EGP",
     book: { slug: book, title: TITLES[book] },
+    // وسائل الدفع المعلنة، كل واحدة بصفّها. لا رابط واتساب لأي منها.
+    pay: [WALLET, INSTAPAY].filter((option) => option && option.number && option.rail),
     wallet: WALLET,
+    sales: salesOpen(),
     at: new Date().toISOString(),
     wa: waLink(book, amount, code, name),
     receipt: storageConfigured(),
@@ -334,11 +331,20 @@ const claimOrder = async (req, res) => {
     res.status(405).json({ ok: false, error: "method" });
     return;
   }
+  // البيع المغلق يسبق كل شيء: لا إيصال يُستلم، ولا طلب يُسجَّل، ولا رابط يُصدر.
+  if (!salesOpen()) {
+    res.status(503).json({
+      ok: false,
+      error: "sales_closed",
+      message: "المتجر لا يستقبل مالًا بعد. لا تحوّل، ولا يُفتح تحميل. يُعلَن الفتح هنا.",
+    });
+    return;
+  }
   if (!storageConfigured()) {
     res.status(503).json({
       ok: false,
       error: "storage_off",
-      message: "استلام الإيصال على الموقع غير مفعّل بعد. أرسله على واتساب ويصلك الكتاب.",
+      message: "استلام الإيصال على الموقع غير مفعّل بعد. لا تحوّل الآن؛ يُعلَن الفتح هنا.",
     });
     return;
   }
@@ -794,6 +800,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         delivery: Boolean(secret()),
+        sales: salesOpen(),
         storage: storageConfigured(),
         files: bookDirs().length > 0,
         books: Object.keys(PRICES),

@@ -5,7 +5,7 @@ import Top from "../compontants/top.jsx";
 import Footer from "../compontants/footer.jsx";
 import Blocks from "../compontants/lessonBlocks.jsx";
 import { SITE_NAME, absolute, breadcrumbList, ld } from "../seo.js";
-import { BOOKS, BUNDLE, BUNDLE_SAVING, PAY_PENDING, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
+import { BOOKS, BUNDLE, BUNDLE_SAVING, INSTAPAY, PAY_PENDING, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
 import { PICKS, amazonSearch } from "./picks.js";
 import "./store.css";
 
@@ -82,6 +82,24 @@ const BookCard = ({ book }) => (
 
 const StoreIndex = () => {
   const saved = BUNDLE_SAVING;
+  // حالة البيع من الخادم: الأرقام معلنة، والبيع قد يكون مغلقًا. حتى يصل الجواب
+  // نفترضه مغلقًا: تحذير زائد أهون من رقم يبدو دعوة إلى تحويل.
+  const [gate, setGate] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/store?a=state")
+      .then((response) => response.json())
+      .then((data) => {
+        if (alive) setGate(data && data.ok ? data : null);
+      })
+      .catch(() => {
+        if (alive) setGate(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const salesClosed = !gate || gate.sales !== true;
   return (
     <>
       <Helmet>
@@ -175,6 +193,13 @@ const StoreIndex = () => {
           <h2 className="st-shelf__title" id="st-how-title">
             كيف تشتري في أربع خطوات
           </h2>
+          {salesClosed ? (
+            <p className="st-honest st-honest--tight">
+              <strong>المتجر لا يستقبل مالًا بعد.</strong> الأرقام أدناه أرقام تحويل معلنة، لكن
+              البيع مغلق: لا تحوّل شيئًا الآن. يُفتح البيع بقرار صاحبه، وتقول هذه الصفحة ذلك
+              وقتها.
+            </p>
+          ) : null}
           <ol className="st-how__list">
             <li>
               <strong>افتح صفحة الكتاب</strong> واقرأ فصلًا كاملًا منه، والفهرس، وما فيه. لا تحتاج
@@ -184,10 +209,22 @@ const StoreIndex = () => {
               <strong>اكتب اسمك ورقم واتساب</strong> في خانة الشراء، فيظهر لك المبلغ وكود الطلب.
             </li>
             <li>
-              {WALLET.number ? (
+              {WALLET.number || INSTAPAY.number ? (
                 <>
-                  <strong>حوّل المبلغ إلى {WALLET.number}</strong> على {WALLET.rail} باسم{" "}
-                  {WALLET.name}، وضع كود الطلب في الملاحظات إن كان تطبيقك يسمح بها.
+                  <strong>حوّل المبلغ</strong> على {WALLET.rail}{" "}
+                  <span className="st-num" dir="ltr">
+                    {WALLET.number}
+                  </span>
+                  {INSTAPAY.number ? (
+                    <>
+                      {" "}
+                      أو {INSTAPAY.rail}{" "}
+                      <span className="st-num" dir="ltr">
+                        {INSTAPAY.number}
+                      </span>
+                    </>
+                  ) : null}
+                  ، وضع كود الطلب في الملاحظات إن كان تطبيقك يسمح بها.
                 </>
               ) : (
                 <strong>{PAY_PENDING}</strong>
@@ -395,12 +432,13 @@ const OrderBox = ({ slug, title, price }) => {
 
   if (step === "pay" && order) {
     const uploadOpen = order.receipt;
+    const salesClosed = order.sales === false;
     return (
       <section className="st-order st-order--pay" id="buy" aria-labelledby="st-pay-title">
         <div className="st-order__head">
           <p className="st-order__eyebrow">الخطوة الثانية</p>
           <h2 className="st-order__title" id="st-pay-title">
-            حوّل {money(order.amount)} ثم أرفق صورة التحويل
+            {salesClosed ? "الدفع مغلق الآن" : `حوّل ${money(order.amount)} ثم أرفق صورة التحويل`}
           </h2>
           <p className="st-order__sub">
             الكتاب: {order.book.title} · الاسم: {form.name}
@@ -412,20 +450,16 @@ const OrderBox = ({ slug, title, price }) => {
             <span className="st-pay__label">المبلغ</span>
             <span className="st-pay__value">{money(order.amount)}</span>
           </div>
-          {order.wallet.number ? (
-            <>
-              <div className="st-pay__row">
-                <span className="st-pay__label">رقم المحفظة ({order.wallet.rail})</span>
+          {order.pay && order.pay.length ? (
+            order.pay.map((option) => (
+              <div className="st-pay__row" key={option.rail}>
+                <span className="st-pay__label">{option.rail}</span>
                 <span className="st-pay__value st-pay__value--num" dir="ltr">
-                  {order.wallet.number}
+                  {option.number}
                 </span>
-                <Copy text={order.wallet.number} label="انسخ الرقم" />
+                <Copy text={option.number} label="انسخ الرقم" />
               </div>
-              <div className="st-pay__row">
-                <span className="st-pay__label">الاسم على المحفظة</span>
-                <span className="st-pay__value">{order.wallet.name}</span>
-              </div>
-            </>
+            ))
           ) : (
             <div className="st-pay__row">
               <span className="st-pay__label">وسيلة الدفع</span>
@@ -446,7 +480,15 @@ const OrderBox = ({ slug, title, price }) => {
           الكود هو الشيء الوحيد الذي يربط تحويلك بالكتاب.
         </p>
 
-        {uploadOpen ? (
+        {salesClosed ? (
+          <div className="st-fallback">
+            <p className="st-honest st-honest--tight">
+              <strong>المتجر لا يستقبل مالًا بعد.</strong> الأرقام أعلاه معلنة، لكن البيع مغلق:
+              لا تحوّل، ولا يُستلم إيصال، ولا يُفتح تحميل. يُفتح البيع بقرار صاحبه، وتقول هذه
+              الصفحة ذلك وقتها.
+            </p>
+          </div>
+        ) : uploadOpen ? (
           <form className="st-form st-form--receipt" onSubmit={claim} noValidate>
             <label className="st-field">
               <span>صورة التحويل</span>
@@ -476,8 +518,8 @@ const OrderBox = ({ slug, title, price }) => {
         ) : (
           <div className="st-fallback">
             <p className="st-honest st-honest--tight">
-              استلام الإيصال على الموقع غير مفعّل بعد، ووسيلة الدفع لم تُعلَن بعد. لا يوجد هنا زر
-              يعِد بشيء لا يعمل: الشراء يفتح عندما يُعلَن الرقم ويُفعّل الاستلام.
+              البيع مفتوح، لكن استلام الإيصال على الموقع غير مفعّل بعد. لا تحوّل الآن: يُفتح
+              الاستلام والتحميل عندما يفعّله صاحب المتجر، وتقول هذه الصفحة ذلك وقتها.
             </p>
             {order.wa ? (
               <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
@@ -1203,14 +1245,6 @@ const ReleasePage = () => {
             </p>
             <div className="st-release__actions">
               <Copy text={result.url} label="انسخ الرابط" />
-              <a
-                className="st-btn st-btn--wa"
-                href={`https://wa.me/?text=${encodeURIComponent(result.url)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                أرسله على واتساب
-              </a>
             </div>
             <p className="st-form__note">
               صالح {result.days} يومًا من الآن. بعد ذلك أعد إصداره من نفس الصفحة.
