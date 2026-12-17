@@ -7,6 +7,7 @@ import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute } from "../seo.js";
 import { TRACKS, trackMinutes, label } from "../learn/index.js";
+import { t as toolText } from "../tools/strings.js";
 
 // صفحة الأدوات: مدخل واحد لكل ما يمكن استخدامه بلا قراءة درس أولًا.
 const ToolsPage = () => {
@@ -14,6 +15,18 @@ const ToolsPage = () => {
   const chapters = TRACKS.reduce((sum, track) => sum + track.chapters.length, 0);
 
   const tools = [
+    {
+      to: "/tools/cv",
+      title: toolText(lang, "cvTitle"),
+      text: toolText(lang, "cvSub"),
+      cta: t(lang, "toolsOpen"),
+    },
+    {
+      to: "/tools/portfolio",
+      title: toolText(lang, "portfolioTitle"),
+      text: toolText(lang, "portfolioSub"),
+      cta: t(lang, "toolsOpen"),
+    },
     {
       to: "/tools/playground",
       title: t(lang, "playgroundTitle"),

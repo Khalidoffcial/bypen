@@ -16,6 +16,9 @@ import SearchPage from './compontants/search.jsx';
 import TabBar from './compontants/tabBar.jsx';
 import RouteProgress from './compontants/loading.jsx';
 import { StoreIndex, BookPage, ReleasePage, PicksIndex, PickPage } from './store/store.jsx';
+import CvEditor from './tools/cvEditor.jsx';
+import PortfolioEditor from './tools/portfolioEditor.jsx';
+import { CvView, PortfolioView } from './tools/publicView.jsx';
 
 function App() {
   return (
@@ -41,6 +44,11 @@ function App() {
         <Route path='/stream' element={<StreamPage />} />
         <Route path='/tools' element={<ToolsPage />} />
         <Route path='/tools/playground' element={<PlaygroundPage />} />
+        {/* أدوات مجانية تنتهي برابط: سيرة PDF ورابط، ومحفظة على صفحة غير مدرجة. */}
+        <Route path='/tools/cv' element={<CvEditor />} />
+        <Route path='/tools/portfolio' element={<PortfolioEditor />} />
+        <Route path='/cv/:id' element={<CvView />} />
+        <Route path='/p/:id' element={<PortfolioView />} />
         <Route path='/search' element={<SearchPage />} />
         {/* المتجر: صفحة الإصدار قبل /store/:slug، وإلا أخذها المسار العام. */}
         <Route path='/store' element={<StoreIndex />} />

@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /a/
+# صفحات أنشأها الزوار: غير مدرجة وغير مفهرسة.
+Disallow: /cv/
+Disallow: /p/
 
 Sitemap: https://bypen.vercel.app/sitemap.xml
