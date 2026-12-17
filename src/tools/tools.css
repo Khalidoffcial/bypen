@@ -780,6 +780,7 @@
 
 .cv-side .cv-contact {
   flex-direction: column;
+  align-items: flex-start;
   gap: 1mm;
   font-size: 8.5pt;
 }
