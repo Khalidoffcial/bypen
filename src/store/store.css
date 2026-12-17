@@ -1242,3 +1242,13 @@
   margin-inline-end: 6px;
   margin-inline-start: 2px;
 }
+
+.st-release__receipt {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  margin-top: 14px;
+  border: 1px solid var(--st-line, #26262c);
+  border-radius: 12px;
+  background: #0f0f13;
+}

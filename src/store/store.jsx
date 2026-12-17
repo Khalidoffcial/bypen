@@ -784,6 +784,9 @@ const ReleasePage = () => {
   const [seedSlug, setSeedSlug] = useState("programming");
   const [seedFile, setSeedFile] = useState(null);
   const [seedNote, setSeedNote] = useState("");
+  const [receiptCode, setReceiptCode] = useState("");
+  const [receiptView, setReceiptView] = useState("");
+  const [receiptNote, setReceiptNote] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -835,6 +838,33 @@ const ReleasePage = () => {
       setRevokeNote(data.ok ? `أُلغي الرابط: ${data.code}` : data.message || "تعذّر الإلغاء.");
     } catch (error) {
       setRevokeNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // الإيصال ليس له رابط يُفتح: يُطلب هنا بالمفتاح ويعود صورةً إلى هذه الصفحة وحدها.
+  const viewReceipt = async (event) => {
+    event.preventDefault();
+    setReceiptNote("");
+    setReceiptView("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=receipt", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: form.key, code: receiptCode }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setReceiptNote(data.message || "تعذّر عرض الإيصال.");
+      } else {
+        const blob = await response.blob();
+        setReceiptView(URL.createObjectURL(blob));
+        setReceiptNote("الإيصال كما رفعه المشتري.");
+      }
+    } catch (error) {
+      setReceiptNote("تعذّر الوصول إلى الخادم.");
     } finally {
       setBusy(false);
     }
@@ -947,6 +977,29 @@ const ReleasePage = () => {
             ألغِ الرابط
           </button>
           {revokeNote ? <p className="st-form__note">{revokeNote}</p> : null}
+        </form>
+
+        <form className="st-form st-form--release st-form--revoke" onSubmit={viewReceipt} noValidate>
+          <p className="st-form__note">
+            الإيصالات محفوظة مشفّرة ولا تُفتح من أي رابط: تُعرض من هنا بكود الطلب والمفتاح.
+          </p>
+          <label className="st-field">
+            <span>كود الطلب</span>
+            <input
+              type="text"
+              dir="ltr"
+              value={receiptCode}
+              placeholder="BYP-XXXXX"
+              onChange={(event) => setReceiptCode(event.target.value.toUpperCase())}
+            />
+          </label>
+          <button className="st-btn st-btn--ghost" type="submit" disabled={busy}>
+            اعرض الإيصال
+          </button>
+          {receiptNote ? <p className="st-form__note">{receiptNote}</p> : null}
+          {receiptView ? (
+            <img className="st-release__receipt" src={receiptView} alt="إيصال التحويل" />
+          ) : null}
         </form>
 
         <form className="st-form st-form--release st-form--revoke" onSubmit={seed} noValidate>

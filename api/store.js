@@ -75,6 +75,27 @@ const blobSdk = async () => {
 
 const storageConfigured = () => Boolean(localDir() || process.env.BLOB_READ_WRITE_TOKEN);
 
+// إيصال التحويل صورة فيها اسم المشتري ورقمه ومبلغه، وكتاب مدفوع لا يجوز أن
+// يُقرأ رابطه. كلاهما يُخزَّن مشفّرًا بمفتاح من STORE_SECRET، ويُفكّ على الخادم
+// وحده بعد التحقق من الرمز أو المفتاح. حتى لو صار رابط الملف عامًا، لا يفيد.
+const sealKey = () => crypto.createHash("sha256").update(`${secret()}:bypen-store`).digest();
+
+const seal = (buffer) => {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", sealKey(), iv);
+  const body = Buffer.concat([cipher.update(buffer), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]);
+};
+
+const unseal = (buffer) => {
+  const iv = buffer.subarray(0, 12);
+  const tag = buffer.subarray(12, 28);
+  const body = buffer.subarray(28);
+  const decipher = crypto.createDecipheriv("aes-256-gcm", sealKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(body), decipher.final()]);
+};
+
 const storage = {
   async putJson(name, value) {
     const body = Buffer.from(JSON.stringify(value), "utf8");
@@ -113,22 +134,65 @@ const storage = {
     return response.json();
   },
 
+  // كل ملف حساس يُخزَّن مشفّرًا. المحاولة الأولى private (لا رابط عام أصلًا)،
+  // وإن كان المخزن عامًا فقط يبقى الملف مشفّرًا فلا يُقرأ من رابطه.
   async putFile(name, buffer, contentType) {
+    const sealed = seal(buffer);
     if (localDir()) {
       const target = path.join(localDir(), name);
       await fsp.mkdir(path.dirname(target), { recursive: true });
-      await fsp.writeFile(target, buffer);
-      return name;
+      await fsp.writeFile(target, sealed);
+      return { pathname: name, mode: "local" };
     }
     const { put } = await blobSdk();
-    const result = await put(name, buffer, {
-      access: "public",
-      contentType,
-      addRandomSuffix: false,
-      allowOverwrite: false,
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-    });
-    return result.url;
+    try {
+      const result = await put(name, sealed, {
+        access: "private",
+        contentType: "application/octet-stream",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        token: process.env.BLOB_READ_WRITE_TOKEN,
+      });
+      return { pathname: result.pathname || name, mode: "private" };
+    } catch (error) {
+      const result = await put(name, sealed, {
+        access: "public",
+        contentType: "application/octet-stream",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        token: process.env.BLOB_READ_WRITE_TOKEN,
+      });
+      return { pathname: result.pathname || name, mode: "public-sealed" };
+    }
+  },
+
+  async readFile(pathname) {
+    if (localDir()) {
+      try {
+        return unseal(await fsp.readFile(path.join(localDir(), pathname)));
+      } catch (error) {
+        return null;
+      }
+    }
+    const { get, list } = await blobSdk();
+    try {
+      const result = await get(pathname, { access: "private", token: process.env.BLOB_READ_WRITE_TOKEN });
+      const chunks = [];
+      for await (const chunk of result.stream) chunks.push(Buffer.from(chunk));
+      return unseal(Buffer.concat(chunks));
+    } catch (error) {
+      /* ليس خاصًا: نجرّب العام ثم نفكّ الختم */
+    }
+    try {
+      const { blobs } = await list({ prefix: pathname, token: process.env.BLOB_READ_WRITE_TOKEN, limit: 10 });
+      const row = blobs.find((blob) => blob.pathname === pathname);
+      if (!row) return null;
+      const response = await fetch(row.url, { cache: "no-store" });
+      if (!response.ok) return null;
+      return unseal(Buffer.from(await response.arrayBuffer()));
+    } catch (error) {
+      return null;
+    }
   },
 };
 
@@ -279,7 +343,7 @@ const claimOrder = async (req, res) => {
   }
 
   const existing = await storage.getJson(orderName(code));
-  if (existing && existing.receiptUrl) {
+  if (existing && (existing.receiptPath || existing.receiptUrl)) {
     res.status(409).json({
       ok: false,
       error: "claimed",
@@ -290,7 +354,7 @@ const claimOrder = async (req, res) => {
 
   // مسار الإيصال يحتوي جزءًا عشوائيًا: الصور شخصية، ولا تُترك باسم يمكن تخمينه.
   const noise = crypto.randomBytes(6).toString("hex");
-  const receiptUrl = await storage.putFile(`store/receipts/${code}-${noise}.${ext}`, buffer, type);
+  const receiptFile = await storage.putFile(`store/receipts/${code}-${noise}.${ext}`, buffer, type);
   const expires = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 24 * 3600;
   const record = {
     code,
@@ -298,7 +362,8 @@ const claimOrder = async (req, res) => {
     amount: PRICES[book],
     name: clean(body.name, 80),
     phone: phoneDigits(body.phone).slice(0, 15),
-    receiptUrl,
+    receiptPath: receiptFile.pathname,
+    receiptMode: receiptFile.mode,
     receiptType: type,
     receiptBytes: buffer.length,
     // أهم حقل في هذا السجل: الإيصال لم يُتحقّق منه. من يراجع لاحقًا يقرأ هذا.
@@ -438,7 +503,42 @@ const seedBook = async (req, res) => {
   }
   const savedPath = await storage.putFile(`books/${slug}.epub`, buffer, "application/epub+zip");
   res.setHeader("cache-control", "no-store");
-  res.status(200).json({ ok: true, slug, path: savedPath, bytes: buffer.length });
+  res.status(200).json({ ok: true, slug, path: savedPath.pathname, mode: savedPath.mode, bytes: buffer.length });
+};
+
+// الإيصال لا يُقرأ من رابطه: يُقرأ من هنا بمفتاح المراجعة، ويُرسل إلى المتصفح
+// الذي طلبه فقط. هذا ما يمنع أن يصير اسم مشترٍ ورقمه صورةً متاحة لمن رأى رابطًا.
+const showReceipt = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!secret() || !storageConfigured()) {
+    res.status(503).json({ ok: false, error: "not_configured", message: "المراجعة غير مهيّأة." });
+    return;
+  }
+  const body = readBody(req);
+  const a = Buffer.from(String(body.key || ""));
+  const b = Buffer.from(secret());
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    res.status(401).json({ ok: false, error: "key", message: "المفتاح غير صحيح." });
+    return;
+  }
+  const code = clean(body.code, 12).toUpperCase();
+  const record = await storage.getJson(orderName(code));
+  if (!record || !record.receiptPath) {
+    res.status(404).json({ ok: false, error: "missing", message: "لا يوجد إيصال بهذا الكود." });
+    return;
+  }
+  const bytes = await storage.readFile(record.receiptPath);
+  if (!bytes) {
+    res.status(503).json({ ok: false, error: "unreadable", message: "تعذّر قراءة الملف من التخزين." });
+    return;
+  }
+  res.setHeader("content-type", record.receiptType || "application/octet-stream");
+  res.setHeader("cache-control", "private, max-age=0, no-store");
+  res.setHeader("content-length", String(bytes.length));
+  res.status(200).send(bytes);
 };
 
 // ---------------------------------------------------------------- التسليم
@@ -456,18 +556,7 @@ const bookDirs = () => {
 // يقرأه ويرسله بعد التحقق من الرمز، فلا يصير الكتاب متاحًا بلا دفع.
 const readBookFromBlob = async (slug) => {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  try {
-    const { list } = await blobSdk();
-    const name = `books/${slug}.epub`;
-    const { blobs } = await list({ prefix: name, token: process.env.BLOB_READ_WRITE_TOKEN, limit: 10 });
-    const row = blobs.find((blob) => blob.pathname === name);
-    if (!row) return null;
-    const response = await fetch(row.url, { cache: "no-store" });
-    if (!response.ok) return null;
-    return Buffer.from(await response.arrayBuffer());
-  } catch (error) {
-    return null;
-  }
+  return storage.readFile(`books/${slug}.epub`);
 };
 
 const readBook = async (slug) => {
@@ -605,6 +694,7 @@ export default async function handler(req, res) {
     if (action === "release") return createRelease(req, res);
     if (action === "revoke") return await revokeOrder(req, res);
     if (action === "seed") return await seedBook(req, res);
+    if (action === "receipt") return await showReceipt(req, res);
     if (action === "file") return await sendFile(req, res);
     if (action === "state") {
       res.setHeader("cache-control", "no-store");
