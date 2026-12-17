@@ -281,6 +281,24 @@ add({
   ],
 });
 
+["/articles", "/novels", "/posts"].forEach((section) => {
+  add({
+    path: section,
+    title: "هذا القسم متوقف | ByPen",
+    description:
+      "سحبنا المقالات والروايات المولّدة آليًا من الموقع. ما تجده هنا الآن هو ما نكتبه بأنفسنا: دورات وأدلة وأدوات.",
+    h1: "هذا القسم متوقف",
+    intro:
+      "سحبنا المقالات والروايات المولّدة آليًا من الموقع. ما تجده هنا الآن هو ما نكتبه بأنفسنا: دورات وأدلة وأدوات.",
+    noindex: true,
+    links: [
+      { href: "/courses", text: "الدورات" },
+      { href: "/learn", text: "مسارات التعلّم" },
+      { href: "/guides", text: "الأدلة" },
+    ],
+  });
+});
+
 add({
   path: "/services",
   title: "خدمات: صفحة ويب لمشروعك | ByPen",
@@ -321,6 +339,7 @@ const headFor = (page) => {
     `    <meta property="og:locale" content="ar_EG" />`,
     `    <meta property="og:type" content="website" />`,
     `    <meta name="twitter:card" content="summary_large_image" />`,
+    page.noindex ? `    <meta name="robots" content="noindex,follow" />` : "",
     ld,
   ]
     .filter(Boolean)
