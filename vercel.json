@@ -6,12 +6,6 @@
       "backups": false
     }
   },
-  "functions": {
-    "api/store.js": {
-      "includeFiles": "books/**",
-      "memory": 1024
-    }
-  },
   "rewrites": [
     {
       "source": "/s/:token",

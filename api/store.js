@@ -194,17 +194,19 @@ const createRelease = (req, res) => {
   });
 };
 
-// أين تسكن ملفات الكتب داخل الدالة المنشورة. Vercel يشغّل الدالة وجذرها /var/task،
-// و vercel.json يضمّن مجلد books في حزمة الدالة نفسها، فلا تُقرأ من الشبكة.
-const candidateDirs = () => [
-  path.join(process.cwd(), "books"),
-  "/var/task/books",
-  path.join(process.cwd(), "..", "books"),
-];
+// من أين تُقرأ ملفات الكتب. لا تُحفظ الملفات في هذا المستودع لأنه عام، وأي ملف
+// فيه يُصبح متاحًا للجميع، فيصير الدفع بلا معنى. BOOKS_DIR يشير إلى مجلد خاص
+// (قرص أو حزمة دالة تُضمَّن من مستودع خاص)، وإن لم يكن مضبوطًا يبقى التسليم
+// عبر واتساب كما تقول الصفحة، ولا يدّعي الموقع أنه سلّم شيئًا.
+const bookDirs = () => {
+  const dir = process.env.BOOKS_DIR || "";
+  if (!dir) return [];
+  return dir.split(",").map((item) => item.trim()).filter(Boolean);
+};
 
 const readBook = (slug) => {
   const file = `${slug}.epub`;
-  for (const dir of candidateDirs()) {
+  for (const dir of bookDirs()) {
     try {
       const full = path.join(dir, file);
       if (fs.existsSync(full)) return fs.readFileSync(full);
@@ -301,7 +303,7 @@ const sendFile = (req, res) => {
       })
       .filter(Boolean);
     if (entries.length !== 7) {
-      res.status(503).json({ ok: false, error: "missing_files", message: "ملفات الحزمة غير مكتملة على الخادم." });
+      res.status(503).json({ ok: false, error: "missing_files", message: "ملفات الحزمة غير متاحة على الخادم." });
       return;
     }
     buffer = makeZip(entries);
@@ -310,7 +312,7 @@ const sendFile = (req, res) => {
   } else {
     buffer = readBook(payload.b);
     if (!buffer) {
-      res.status(503).json({ ok: false, error: "missing_file", message: "ملف الكتاب غير موجود على الخادم." });
+      res.status(503).json({ ok: false, error: "missing_file", message: "ملف الكتاب غير متاح على الخادم. أرسله على واتساب." });
       return;
     }
     name = `${payload.b}.epub`;
@@ -330,7 +332,12 @@ export default async function handler(req, res) {
     if (action === "file") return sendFile(req, res);
     if (action === "state") {
       res.setHeader("cache-control", "no-store");
-      return res.status(200).json({ ok: true, delivery: Boolean(secret()), books: Object.keys(PRICES) });
+      return res.status(200).json({
+        ok: true,
+        delivery: Boolean(secret()),
+        files: bookDirs().length > 0,
+        books: Object.keys(PRICES),
+      });
     }
     res.status(404).json({ ok: false, error: "unknown_action" });
   } catch (error) {
