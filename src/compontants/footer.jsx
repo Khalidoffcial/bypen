@@ -4,7 +4,6 @@ import { sectionLabel } from "./categories.js";
 import { useSectionCounts, visibleSections } from "./sectionCounts.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
-import { ARCHIVE_OPEN } from "./archive.js";
 
 // رابط إنستاباي الشخصي: يُرسله صاحب الموقع من تطبيق إنستاباي بصيغة
 // https://ipn.eg/S/<name>/instapay/...

@@ -67,7 +67,7 @@ const Top = () => {
                 {sectionLabel(section.key, lang)}
               </Link>
             );
-          }) : null}
+          })}
           <Link
             to="/courses"
             className={`site-nav__link${pathname.toLowerCase().startsWith("/courses") ? " is-active" : ""}`}
