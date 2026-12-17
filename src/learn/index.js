@@ -9,8 +9,9 @@ import excel from "./excel.js";
 import git from "./git.js";
 import sql from "./sql.js";
 import security from "./security.js";
+import aiRisks from "./ai-risks.js";
 
-export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security];
+export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
