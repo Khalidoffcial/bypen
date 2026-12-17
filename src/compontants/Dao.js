@@ -22,9 +22,34 @@ const toArray = (value) => {
 const newestFirst = (rows) =>
   [...rows].sort((a, b) => (Number(b.timestamp) || 0) - (Number(a.timestamp) || 0));
 
+// المحتوى الآن يعيش في المستودع: البناء يجمع content/ إلى /content/<name>.json،
+// والقراءة تبدأ من هناك. قاعدة البيانات تبقى شبكة أمان لما لا يوجد في الملفات.
+const CONTENT_BASE = "/content";
+const localCache = new Map();
+
+const loadLocal = async (name) => {
+  if (localCache.has(name)) return localCache.get(name);
+  let value = null;
+  try {
+    const response = await fetch(`${CONTENT_BASE}/${name}.json`);
+    if (response.ok) {
+      const data = await response.json();
+      if (data && typeof data === "object") value = data;
+    }
+  } catch (error) {
+    console.error("ByPen: تعذر قراءة محتوى المستودع", name, error);
+  }
+  localCache.set(name, value);
+  return value;
+};
+
+const bareId = (value) => String(value == null ? "" : value).replace(/^[a-z]+/i, "").trim();
+
 class ArticleDAO {
   // كل عناصر مجموعة (articles / novels / posts) مرتبة من الأحدث للأقدم
   async getCollection(name) {
+    const local = await loadLocal(name);
+    if (local && Object.keys(local).length) return newestFirst(toArray(local));
     const snapshot = await get(ref(database, name));
     return newestFirst(toArray(snapshot.val()));
   }
@@ -37,10 +62,18 @@ class ArticleDAO {
     return this.getCollection("posts");
   }
 
-  // مقال أو رواية واحدة بالمعرّف: يجرّب المفتاح المباشر ثم يبحث داخل المجموعة
+  // مقال أو رواية واحدة بالمعرّف: ملفات المستودع أولًا، ثم قاعدة البيانات
   async getArticleById(id) {
     const clean = normalizeId(id);
     if (!clean) return null;
+
+    for (const collection of ["articles", "novels"]) {
+      const local = await loadLocal(collection);
+      if (!local) continue;
+      const rows = toArray(local);
+      const match = rows.find((item) => bareId(item.id) === clean);
+      if (match) return { ...match, id: bareId(match.id) || clean };
+    }
 
     const directPaths = [
       `articles/articles${clean}`,

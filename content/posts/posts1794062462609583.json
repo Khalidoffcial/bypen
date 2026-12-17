@@ -1,0 +1,27 @@
+{
+  "autherID": "122809990",
+  "category": {
+    "Religious": true
+  },
+  "comment_on": "423013686",
+  "content": "صح",
+  "date": "07 Nov 2026",
+  "id": "1794062462609583",
+  "parentType": "posts",
+  "parentUserData": {
+    "F_user": "",
+    "Id_user": "122809990",
+    "S_user": "",
+    "imgProfile": ""
+  },
+  "replyCount": 0,
+  "time": "16:41:02",
+  "timestamp": 1794062462876,
+  "type": "posts",
+  "userData": {
+    "F_user": "Khalid Abdel hamid23",
+    "Id_user": "122809990",
+    "S_user": "@asadany",
+    "imgProfile": "https://res.cloudinary.com/febrl3bn/image/upload/v1793399696/bayan/profile/vbk6mlvdql6rfrzs0nxh.jpg"
+  }
+}

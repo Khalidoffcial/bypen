@@ -11,6 +11,21 @@ const collections = [
   { name: "novels", prefix: "/Articles/" },
 ];
 
+const readLocal = (name) => {
+  const dir = path.join(__dirname, "..", "content", name);
+  if (!fs.existsSync(dir)) return null;
+  const bundle = {};
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.endsWith(".json")) continue;
+    try {
+      bundle[file.replace(/\.json$/, "")] = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+    } catch (error) {
+      console.error("sitemap: skipping", file, error.message);
+    }
+  }
+  return Object.keys(bundle).length ? bundle : null;
+};
+
 const toRows = (value) => {
   if (!value) return [];
   const rows = Array.isArray(value) ? value : Object.values(value);
@@ -54,9 +69,12 @@ const url = (loc, lastmod, changefreq, priority) =>
 
   for (const collection of collections) {
     try {
-      const response = await fetch(`${DB}/${collection.name}.json`);
-      if (!response.ok) throw new Error(String(response.status));
-      const data = await response.json();
+      let data = readLocal(collection.name);
+      if (!data) {
+        const response = await fetch(`${DB}/${collection.name}.json`);
+        if (!response.ok) throw new Error(String(response.status));
+        data = await response.json();
+      }
       const rows = toRows(data);
       const keys = data && !Array.isArray(data) ? Object.keys(data) : [];
 

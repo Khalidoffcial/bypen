@@ -36,11 +36,12 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "prebuild": "node scripts/sitemap.js && node scripts/build-cheatsheet-pdfs.mjs",
+    "prebuild": "node scripts/sitemap.js && node scripts/build-content-index.mjs && node scripts/build-cheatsheet-pdfs.mjs",
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "sync-content": "node scripts/sync-content.mjs"
   },
   "eslintConfig": {
     "extends": [

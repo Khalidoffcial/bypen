@@ -1,0 +1,20 @@
+{
+  "autherID": "user-A",
+  "category": {
+    "Religious": true
+  },
+  "content": "A's original post",
+  "date": "01 Nov 2026",
+  "hidden": true,
+  "id": "7777",
+  "likes": 1,
+  "likesBy": {
+    "122809990": true
+  },
+  "likesCount": 1,
+  "replyCount": 1,
+  "time": "17:03:08",
+  "timestamp": 1793545388200,
+  "type": "post",
+  "views": 39
+}
