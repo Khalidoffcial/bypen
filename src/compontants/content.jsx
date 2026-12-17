@@ -1,16 +1,7 @@
 import React from 'react';
 import ArticleBox from './articleBox.jsx';
-import QuoteSlider from "./wise.jsx"
 
+// الصفحة الرئيسية: نفس مكوّن القائمة، ويضيف لوحة الاقتباس في الأعلى.
+const content = () => <ArticleBox />;
 
-const content = () => {
-  return (<>
-  <div className="content">
-      <QuoteSlider/>
-      <ArticleBox />
-  </div>
-  </>
-  )
-}
-
-export default content
+export default content;

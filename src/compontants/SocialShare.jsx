@@ -4,6 +4,22 @@ import telegram from "../image/telegram.png";
 import linkedin from "../image/linkedin.png";
 import x from "../image/twitter.png";
 
+const LABELS = {
+  facebook: "فيسبوك",
+  twitter: "تويتر",
+  whatsapp: "واتساب",
+  linkedin: "لينكدإن",
+  telegram: "تيليجرام",
+};
+
+const ICONS = {
+  facebook,
+  twitter: x,
+  whatsapp,
+  linkedin,
+  telegram,
+};
+
 const SocialShare = ({
   title = "",
   text = "",
@@ -27,51 +43,24 @@ const SocialShare = ({
   };
 
   return (
-    <div className="socialshared">
-      {platforms.includes("facebook") && (
-        <a href={shareLinks.facebook} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
-          فيسبوك
-          <img src={facebook} alt="فيسبوك" />
-        </a>
-      )}
-      {platforms.includes("twitter") && (
-        <a href={shareLinks.twitter} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
-          تويتر
-          <img src={x} alt="تويتر" />
-        </a>
-      )}
-      {platforms.includes("whatsapp") && (
-        <a href={shareLinks.whatsapp} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
-          واتساب
-          <img src={whatsapp} alt="واتساب" />
-        </a>
-      )}
-      {platforms.includes("linkedin") && (
-        <a href={shareLinks.linkedin} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
-          لينكدإن
-          <img src={linkedin} alt="لينكدإن" />
-        </a>
-      )}
-      {platforms.includes("telegram") && (
-        <a href={shareLinks.telegram} target="_blank" rel="noopener noreferrer" style={buttonStyle}>
-          تيليجرام
-          <img src={telegram} alt="تيليجرام" />
-        </a>
+    <div className="socialshared" aria-label="مشاركة المقالة">
+      {platforms.map((platform) =>
+        shareLinks[platform] ? (
+          <a
+            key={platform}
+            href={shareLinks[platform]}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="share-btn"
+            title={`مشاركة على ${LABELS[platform]}`}
+          >
+            <img src={ICONS[platform]} alt="" />
+            <span>{LABELS[platform]}</span>
+          </a>
+        ) : null
       )}
     </div>
   );
-};
-
-const buttonStyle = {
-  padding: "8px 15px",
-  backgroundColor: "#1976d2",
-  color: "white",
-  borderRadius: "6px",
-  textDecoration: "none",
-  fontWeight: "bold",
-  fontSize: "14px",
-  cursor: "pointer",
-  width: "30px",
 };
 
 export default SocialShare;

@@ -4,29 +4,31 @@ import { Helmet } from "react-helmet-async";
 import Top from "./top";
 import SocialShare from "./SocialShare.jsx";
 import ArticleDAO from "./Dao.js";
+import { categoriesFor } from "./categories.js";
+import {
+  dateTimeAttr,
+  formatDate,
+  formatTime,
+  imageOf,
+  isArabic,
+  plainText,
+  stripLeadingTitle,
+} from "./format.js";
 
 const dao = new ArticleDAO();
 const SITE_URL = "https://bypen.vercel.app";
 const SITE_TITLE = "ByPen | مقالات، روايات، وتعليم عربي";
-
-const plainText = (value) =>
-  String(value || "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-const imageOf = (item) => {
-  if (!item || !item.img) return "";
-  if (Array.isArray(item.img)) return item.img[0] || "";
-  if (typeof item.img === "string") return item.img;
-  return "";
-};
 
 const contentHtml = (value) => {
   const raw = String(value || "");
   if (!raw) return "";
   if (raw.includes("<")) return raw;
   return raw.replace(/\n/g, "<br/>");
+};
+
+const readingMinutes = (value) => {
+  const words = plainText(value).split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.round(words / 200));
 };
 
 const Articlereading = () => {
@@ -69,8 +71,21 @@ const Articlereading = () => {
   const imageUrl = imageOf(article);
   const canonicalUrl = `${SITE_URL}/Articles/${articleId}`;
   const pageTitle = title ? `${title} | ByPen` : SITE_TITLE;
+  const lang = isArabic(`${title} ${description}`) ? "ar" : "en";
+  const dir = lang === "ar" ? "rtl" : "ltr";
 
-  const handleback = () => navigate(-1);
+  const tag =
+    article && article.category
+      ? categoriesFor(article.type === "novels" ? "novels" : "articles", [article])[0]?.label || ""
+      : "";
+
+  const bodyHtml = stripLeadingTitle(contentHtml(article && article.content), title);
+  const minutes = readingMinutes(article && article.content);
+
+  const handleback = () => {
+    if (window.history.length > 1) navigate(-1);
+    else navigate("/");
+  };
 
   const downloadAsPDF = () => {
     if (window.html2pdf && articleRef.current) {
@@ -109,96 +124,97 @@ const Articlereading = () => {
       </Helmet>
 
       <Top />
-      <div className="w"></div>
-      <button className="back" onClick={handleback}>
-        <h1>رجوع</h1>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="32"
-          height="32"
-          fill="none"
-          stroke="black"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          viewBox="0 0 24 24"
-        >
-          <polyline points="15 18 9 12 15 6" />
-        </svg>
-      </button>
 
-      {status === "loading" ? (
-        <div className="article_information">
-          <p style={{ padding: "40px 0", fontSize: "20px" }}>جارٍ تحميل المقالة…</p>
-        </div>
-      ) : status === "missing" ? (
-        <div className="article_information">
-          <h2 style={{ padding: "24px 0 8px" }}>لم نجد هذه المقالة</h2>
-          <p style={{ paddingBottom: "16px" }}>
-            ربما تم حذفها أو أن الرابط غير صحيح.
-          </p>
-          <Link
-            to="/"
-            style={{
-              backgroundColor: "#1a202c",
-              color: "white",
-              padding: "8px 16px",
-              borderRadius: "5px",
-              textDecoration: "none",
-              marginBottom: "32px",
-            }}
+      <main className="reader" dir={dir} lang={lang}>
+        <button className="reader__back" onClick={handleback} type="button">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
           >
-            العودة إلى الصفحة الرئيسية
-          </Link>
-        </div>
-      ) : (
-        <>
-          <div className="article_information" ref={articleRef}>
-            <div className="img_article">
-              {imageUrl ? <img src={imageUrl} alt={title} /> : null}
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+          رجوع
+        </button>
+
+        {status === "loading" ? (
+          <div className="reader__state" aria-busy="true">
+            <span className="skeleton skeleton--title" />
+            <span className="skeleton skeleton--line" />
+            <span className="skeleton skeleton--line skeleton--short" />
+          </div>
+        ) : status === "missing" ? (
+          <div className="reader__state">
+            <h1 className="reader__missing">لم نجد هذه المقالة</h1>
+            <p className="reader__text">ربما تم حذفها أو أن الرابط غير صحيح.</p>
+            <Link className="button button--primary" to="/">
+              العودة إلى الصفحة الرئيسية
+            </Link>
+          </div>
+        ) : (
+          <>
+            <article className="article_information" ref={articleRef}>
+              {imageUrl ? (
+                <figure className="article__cover">
+                  <img src={imageUrl} alt={title} />
+                </figure>
+              ) : null}
+
+              <header className="article__head">
+                {tag ? <span className="article__tag">{tag}</span> : null}
+                <h1 className="title" dir={dir} lang={lang}>
+                  {title}
+                </h1>
+                {description && description !== title ? (
+                  <p className="descrip" dir={isArabic(description) ? "rtl" : "ltr"}>
+                    {description}
+                  </p>
+                ) : null}
+                <div className="his">
+                  <time dateTime={dateTimeAttr(article.date)}>{formatDate(article.date)}</time>
+                  {article.time ? (
+                    <>
+                      <span className="dot" aria-hidden="true">
+                        ·
+                      </span>
+                      <bdi>{formatTime(article.time)}</bdi>
+                    </>
+                  ) : null}
+                  <span className="dot" aria-hidden="true">
+                    ·
+                  </span>
+                  <span>{minutes} دقيقة قراءة</span>
+                </div>
+              </header>
+
+              <div
+                className="content_Article"
+                dir={isArabic(bodyHtml) ? "rtl" : "ltr"}
+                dangerouslySetInnerHTML={{ __html: bodyHtml }}
+              />
+            </article>
+
+            <div className="article__actions">
+              <SocialShare
+                title={title || "ByPen"}
+                text={description}
+                url={canonicalUrl}
+                platforms={["facebook", "twitter", "whatsapp", "linkedin", "telegram"]}
+              />
+              <button onClick={downloadAsPDF} className="button button--ghost btn-download-pdf" type="button">
+                تحميل كـ PDF
+              </button>
             </div>
-            <div className="title">{title}</div>
-
-            <div className="descrip">{article.descrip}</div>
-            <div className="his">{article.date}</div>
-            <div
-              className="content_Article"
-              dangerouslySetInnerHTML={{ __html: contentHtml(article.content) }}
-            />
-          </div>
-
-          <div
-            className="actions"
-            style={{
-              marginTop: "20px",
-              display: "flex",
-              gap: "10px",
-              justifyContent: "center",
-            }}
-          >
-            <SocialShare
-              title={title || "ByPen"}
-              text={description}
-              url={canonicalUrl}
-              platforms={["facebook", "twitter", "whatsapp", "linkedin", "telegram"]}
-            />
-
-            <button
-              onClick={downloadAsPDF}
-              className="btn-download-pdf"
-              style={{
-                backgroundColor: "#1a202c",
-                color: "white",
-                padding: "8px 16px",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}
-            >
-              تحميل كـ PDF
-            </button>
-          </div>
-        </>
-      )}
+          </>
+        )}
+      </main>
     </>
   );
 };

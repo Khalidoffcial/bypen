@@ -1,85 +1,122 @@
 /* eslint-disable jsx-a11y/alt-text */
-import React, { useState } from 'react';
-import '../App.css';
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import google from "../image/search.png";
-import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import {auth} from "./firebase.js";
-import { emit } from './eventBus';
+import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "firebase/auth";
+import { auth } from "./firebase.js";
+import { emit } from "./eventBus";
+import { SECTIONS } from "./categories.js";
 
+const isArticlePath = (pathname) => /^\/Articles\//i.test(pathname);
 
 const Top = () => {
-  const [searchTerm, setSearchTerm] = useState('');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [user, setUser] = useState(null);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log('Search term:', searchTerm);
-    emit('sendValue', searchTerm); // هذا ما سيُرسل إلى ArticleBox
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => setUser(nextUser));
+    return () => unsubscribe();
+  }, []);
+
+  const pathname = location.pathname;
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const term = searchTerm.trim();
+    emit("sendValue", searchTerm);
+
+    if (isArticlePath(pathname)) {
+      navigate(term ? `/articles?q=${encodeURIComponent(term)}` : "/articles");
+      return;
+    }
+
+    const params = new URLSearchParams(location.search);
+    if (term) params.set("q", term);
+    else params.delete("q");
+    const query = params.toString();
+    navigate(query ? `${pathname}?${query}` : pathname);
   };
-  const handleDelete = (e) => {
-    e.preventDefault();
-    setSearchTerm('');
+
+  const handleClear = (event) => {
+    event.preventDefault();
+    setSearchTerm("");
+    emit("sendValue", "");
+    const params = new URLSearchParams(location.search);
+    params.delete("q");
+    const query = params.toString();
+    navigate(query ? `${pathname}?${query}` : pathname);
   };
 
   const handleLogin = () => {
+    if (user) {
+      signOut(auth).catch((error) => console.error("ByPen: تعذر تسجيل الخروج", error));
+      return;
+    }
     const provider = new GoogleAuthProvider();
-    signInWithPopup(auth, provider)
-      .then((result) => {
-        const user = result.user;
-        console.log("User logged in:", user);
-      })
-      .catch((error) => {
-        console.error("Login error:", error);
-      });
+    signInWithPopup(auth, provider).catch((error) => {
+      console.error("ByPen: تعذر تسجيل الدخول", error);
+    });
   };
 
   return (
-    <header className="top">
-        <button onClick={()=>{handleLogin()}} className="login-button"> Login <img src={google} /></button>
+    <header className="site-header">
+      <div className="site-header__bar">
+        <Link to="/" className="brand" aria-label="ByPen، الصفحة الرئيسية">
+          <span className="brand__mark" aria-hidden="true" />
+          <span className="brand__name">bypen</span>
+        </Link>
 
-      <div className="search-container">
-        <form className="wrap" onSubmit={handleSubmit}>
-          <div className="search">
-            <input
-              type="text"
-              className="searchTerm"
-              placeholder="ابحث هنا"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              dir={navigator.language === 'ar' ? 'rtl' : 'ltr'}
-            />
-            <button type="submit" className="searchButton">
-              
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                fill="currentColor"
-                viewBox="0 0 16 16"
+        <nav className="site-nav" aria-label="الأقسام">
+          {SECTIONS.map((section) => {
+            const active = pathname.toLowerCase().startsWith(section.path);
+            return (
+              <Link
+                key={section.key}
+                to={section.path}
+                className={`site-nav__link${active ? " is-active" : ""}`}
               >
-                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z" />
-              </svg>
-            </button>
+                {section.label}
+              </Link>
+            );
+          })}
+        </nav>
 
-
-            <button type="submit" className="delete" onClick={(e)=>{handleDelete(e)}}>
-            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10" />
-    <line x1="15" y1="9" x2="9" y2="15" />
-    <line x1="9" y1="9" x2="15" y2="15" />
-  </svg>
+        <form className="site-search" role="search" onSubmit={handleSubmit}>
+          <input
+            type="search"
+            className="site-search__input"
+            placeholder="ابحث عن مقال أو رواية…"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            aria-label="بحث في ByPen"
+          />
+          {searchTerm ? (
+            <button type="button" className="site-search__clear" onClick={handleClear} aria-label="مسح البحث">
+              ×
             </button>
-          </div>
+          ) : null}
+          <button type="submit" className="site-search__go" aria-label="بحث">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z" />
+            </svg>
+          </button>
         </form>
-      </div>
-     
 
-      <div className="logo-center">
-        <div className="img"></div>
-        <div className="company_name"><a href="/"> bypen </a></div>
+        <button type="button" className="login-button" onClick={handleLogin}>
+          {user && user.photoURL ? (
+            <img src={user.photoURL} alt="" className="login-button__avatar" referrerPolicy="no-referrer" />
+          ) : (
+            <img src={google} alt="" className="login-button__icon" />
+          )}
+          <span className="login-button__label">
+            {user ? user.displayName || "حسابي" : "تسجيل الدخول"}
+          </span>
+        </button>
       </div>
     </header>
   );
 };
 
 export default Top;
-
