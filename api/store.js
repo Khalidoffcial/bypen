@@ -97,26 +97,24 @@ const unseal = (buffer) => {
 };
 
 const storage = {
+  // سجل الطلب فيه اسم المشتري ورقمه ومسار إيصاله، فلا يُكتب مقروءًا على رابط:
+  // يمرّ بالختم نفسه الذي يمرّ به الإيصال والكتاب.
   async putJson(name, value) {
     const body = Buffer.from(JSON.stringify(value), "utf8");
-    if (localDir()) {
-      const target = path.join(localDir(), name);
-      await fsp.mkdir(path.dirname(target), { recursive: true });
-      await fsp.writeFile(target, body);
-      return name;
-    }
-    const { put } = await blobSdk();
-    const result = await put(name, body, {
-      access: "public",
-      contentType: "application/json",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      token: process.env.BLOB_READ_WRITE_TOKEN,
-    });
-    return result.url;
+    await this.putFile(name, body, "application/json");
+    return name;
   },
 
   async getJson(name) {
+    // الجديد مختوم؛ والقديم (لو وُجد) يُقرأ كما هو حتى لا يضيع سجل قديم.
+    const sealed = await this.readFile(name);
+    if (sealed) {
+      try {
+        return JSON.parse(sealed.toString("utf8"));
+      } catch (error) {
+        return null;
+      }
+    }
     if (localDir()) {
       try {
         return JSON.parse(await fsp.readFile(path.join(localDir(), name), "utf8"));
@@ -164,6 +162,45 @@ const storage = {
       });
       return { pathname: result.pathname || name, mode: "public-sealed" };
     }
+  },
+
+  // قائمة السجلات تحت بادئة (الطلبات). تُقرأ للنشرة في /store/release.
+  async listJson(prefix, limit = 100) {
+    if (localDir()) {
+      let names = [];
+      try {
+        names = await fsp.readdir(path.join(localDir(), prefix));
+      } catch (error) {
+        return [];
+      }
+      const out = [];
+      for (const file of names.sort().reverse()) {
+        if (!file.endsWith(".json")) continue;
+        const record = await this.getJson(`${prefix}${file}`);
+        if (record) out.push(record);
+      }
+      return out;
+    }
+    const { list } = await blobSdk();
+    const { blobs } = await list({ prefix, token: process.env.BLOB_READ_WRITE_TOKEN, limit });
+    const out = [];
+    for (const row of blobs) {
+      try {
+        const response = await fetch(row.url, { cache: "no-store" });
+        if (!response.ok) continue;
+        const bytes = Buffer.from(await response.arrayBuffer());
+        let text;
+        try {
+          text = unseal(bytes).toString("utf8");
+        } catch (error) {
+          text = bytes.toString("utf8");
+        }
+        out.push(JSON.parse(text));
+      } catch (error) {
+        /* صفّ تالف لا يُسقط القائمة */
+      }
+    }
+    return out;
   },
 
   async readFile(pathname) {
@@ -419,13 +456,25 @@ const createRelease = (req, res) => {
     res.status(400).json({ ok: false, error: "book", message: "اختر الكتاب." });
     return;
   }
+  // بلا كود طلب لا رابط: كل رابط يجب أن يكون قابلًا للإلغاء، والإلغاء يقرأ
+  // سجل الطلب. رابط بلا كود ينجو من الإلغاء، وذلك أسوأ من ألا يوجد رابط.
+  const code = clean(body.code, 12).toUpperCase();
+  if (!codePattern.test(code)) {
+    res.status(400).json({
+      ok: false,
+      error: "code",
+      message: "اكتب كود الطلب (BYP-XXXXX). الرابط يُربط به، وبلا كود لا يمكن إلغاؤه.",
+    });
+    return;
+  }
   const label = clean(body.label, 80);
   const expires = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 24 * 3600;
-  const token = sign({ b: book, l: label, e: expires });
+  const token = sign({ b: book, n: code, l: label, e: expires });
   res.setHeader("cache-control", "no-store");
   res.status(200).json({
     ok: true,
     url: `${SITE}/s/${token}`,
+    code,
     book: { slug: book, title: TITLES[book] },
     label,
     expiresAt: new Date(expires * 1000).toISOString(),
@@ -457,13 +506,54 @@ const revokeOrder = async (req, res) => {
   }
   const code = clean(body.code, 12).toUpperCase();
   const record = await storage.getJson(orderName(code));
-  if (!record) {
-    res.status(404).json({ ok: false, error: "missing", message: "لا يوجد طلب بهذا الكود." });
-    return;
-  }
-  await storage.putJson(orderName(code), { ...record, status: clean(body.status, 20) || "revoked", revokedAt: new Date().toISOString() });
+  // كود بلا سجل (رابط أُصدر يدويًا) يُكتب له سجل إلغاء: الرابط نفسه يحمل الكود،
+  // فحالة السجل هي ما يوقفه عند التنزيل.
+  await storage.putJson(orderName(code), {
+    ...(record || { code, book: clean(body.book, 40) || "", at: new Date().toISOString(), manual: !record }),
+    status: clean(body.status, 20) || "revoked",
+    revokedAt: new Date().toISOString(),
+  });
   res.setHeader("cache-control", "no-store");
   res.status(200).json({ ok: true, code, status: "revoked" });
+};
+
+// قائمة الطلبات: سطح المراجعة الذي تُقرأ منه كل طلب. مفتاح فقط، ولا إيصالات
+// هنا: الإيصال يُطلب بكوده من showReceipt.
+const listOrders = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!secret() || !storageConfigured()) {
+    res.status(503).json({ ok: false, error: "not_configured", message: "المراجعة غير مهيّأة." });
+    return;
+  }
+  const body = readBody(req);
+  const a = Buffer.from(String(body.key || ""));
+  const b = Buffer.from(secret());
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    res.status(401).json({ ok: false, error: "key", message: "المفتاح غير صحيح." });
+    return;
+  }
+  const records = await storage.listJson("store/orders/", 100);
+  const orders = records
+    .filter((record) => record && record.code)
+    .sort((left, right) => String(right.at || "").localeCompare(String(left.at || "")))
+    .slice(0, 60)
+    .map((record) => ({
+      code: record.code,
+      book: record.book || "",
+      title: TITLES[record.book] || record.book || "",
+      amount: record.amount || 0,
+      name: record.name || "",
+      phone: record.phone || "",
+      status: record.status || "",
+      at: record.at || "",
+      hasReceipt: Boolean(record.receiptPath || record.receiptUrl),
+      expiresAt: record.expiresAt || "",
+    }));
+  res.setHeader("cache-control", "no-store");
+  res.status(200).json({ ok: true, count: orders.length, orders });
 };
 
 // ------------------------------------------------------------ رفع الكتب
@@ -697,6 +787,7 @@ export default async function handler(req, res) {
     if (action === "revoke") return await revokeOrder(req, res);
     if (action === "seed") return await seedBook(req, res);
     if (action === "receipt") return await showReceipt(req, res);
+    if (action === "orders") return await listOrders(req, res);
     if (action === "file") return await sendFile(req, res);
     if (action === "state") {
       res.setHeader("cache-control", "no-store");

@@ -793,7 +793,7 @@ const BundlePage = () => (
 // رابط تحميل موقّعًا لصاحب الطلب. المفتاح يُدخل هنا ويُتحقق منه على الخادم،
 // ولا يوجد مفتاح مكتوب في هذه الصفحة.
 const ReleasePage = () => {
-  const [form, setForm] = useState({ key: "", book: "programming", label: "" });
+  const [form, setForm] = useState({ key: "", book: "programming", label: "", code: "" });
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [state, setState] = useState(null);
@@ -806,6 +806,8 @@ const ReleasePage = () => {
   const [receiptCode, setReceiptCode] = useState("");
   const [receiptView, setReceiptView] = useState("");
   const [receiptNote, setReceiptNote] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [ordersNote, setOrdersNote] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -862,9 +864,74 @@ const ReleasePage = () => {
     }
   };
 
+  // الطلبات: القائمة التي تُقرأ منها المراجعة. مفتاح فقط، ولا رابط عام لها.
+  const loadOrders = async (event) => {
+    if (event) event.preventDefault();
+    setOrdersNote("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: form.key }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        setOrdersNote(data.message || "تعذّر جلب الطلبات.");
+      } else {
+        setOrders(data.orders || []);
+        setOrdersNote((data.orders || []).length ? `${data.orders.length} طلبًا.` : "لا توجد طلبات بعد.");
+      }
+    } catch (error) {
+      setOrdersNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // إصدار رابط لطلب من القائمة: يحمل كوده، فيقبل الإلغاء.
+  const releaseOrder = async (order) => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/store?a=release", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: form.key, book: order.book, code: order.code, label: order.name }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) setError(data.message || "تعذّر إصدار الرابط.");
+      else setResult(data);
+    } catch (error) {
+      setError("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revokeOrder = async (code) => {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=revoke", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: form.key, code }),
+      });
+      const data = await response.json();
+      setOrdersNote(data.ok ? `أُلغي: ${code}` : data.message || "تعذّر الإلغاء.");
+      await loadOrders();
+    } catch (error) {
+      setOrdersNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // الإيصال ليس له رابط يُفتح: يُطلب هنا بالمفتاح ويعود صورةً إلى هذه الصفحة وحدها.
-  const viewReceipt = async (event) => {
-    event.preventDefault();
+  const viewReceipt = async (event, code) => {
+    if (event) event.preventDefault();
+    const target = code || receiptCode;
+    if (code) setReceiptCode(code);
     setReceiptNote("");
     setReceiptView("");
     setBusy(true);
@@ -872,7 +939,7 @@ const ReleasePage = () => {
       const response = await fetch("/api/store?a=receipt", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key: form.key, code: receiptCode }),
+        body: JSON.stringify({ key: form.key, code: target }),
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -963,6 +1030,20 @@ const ReleasePage = () => {
             </select>
           </label>
           <label className="st-field">
+            <span>كود الطلب</span>
+            <input
+              type="text"
+              dir="ltr"
+              value={form.code}
+              placeholder="BYP-XXXXX"
+              onChange={(event) => setForm({ ...form, code: event.target.value.toUpperCase() })}
+            />
+          </label>
+          <p className="st-form__note">
+            الرابط يُربط بكود الطلب، فيقبل الإلغاء من نفس الصفحة. رابط بلا كود ينجو من الإلغاء،
+            فلا يُصدر.
+          </p>
+          <label className="st-field">
             <span>
               اسم صاحب الطلب أو رقمه <em>(اختياري، للتوثيق)</em>
             </span>
@@ -976,6 +1057,67 @@ const ReleasePage = () => {
           <button className="st-btn st-btn--big" type="submit" disabled={busy}>
             {busy ? "جارٍ الإصدار…" : "أصدر رابط التحميل"}
           </button>
+        </form>
+
+        <form className="st-form st-form--release st-form--revoke" onSubmit={loadOrders} noValidate>
+          <p className="st-form__note">
+            الطلبات: كل طلب وصل إيصاله، مع حالته. من هنا يُصدر الرابط بعد المراجعة، ويُلغى.
+            القائمة لا تُفتح إلا بالمفتاح.
+          </p>
+          <button className="st-btn st-btn--ghost" type="submit" disabled={busy}>
+            {busy ? "جارٍ الجلب…" : "اعرض الطلبات"}
+          </button>
+          {ordersNote ? <p className="st-form__note">{ordersNote}</p> : null}
+          {orders.length ? (
+            <ul className="st-orders">
+              {orders.map((order) => (
+                <li className="st-orders__row" key={order.code}>
+                  <div className="st-orders__head">
+                    <strong dir="ltr">{order.code}</strong>
+                    <span>{order.title || order.book}</span>
+                    <span>{money(order.amount)}</span>
+                  </div>
+                  <p className="st-orders__meta">
+                    {order.name ? `${order.name} · ` : ""}
+                    <span dir="ltr">{order.phone || "بلا رقم"}</span> ·{" "}
+                    {order.status === "revoked"
+                      ? "ملغى"
+                      : order.status === "receipt_received"
+                      ? "إيصال مستلَم"
+                      : order.status || "—"}
+                    {order.at ? ` · ${order.at.slice(0, 16).replace("T", " ")}` : ""}
+                  </p>
+                  <div className="st-orders__actions">
+                    {order.hasReceipt ? (
+                      <button
+                        className="st-btn st-btn--ghost st-btn--mini"
+                        type="button"
+                        onClick={() => viewReceipt(null, order.code)}
+                      >
+                        الإيصال
+                      </button>
+                    ) : null}
+                    <button
+                      className="st-btn st-btn--ghost st-btn--mini"
+                      type="button"
+                      onClick={() => releaseOrder(order)}
+                      disabled={busy || !order.book}
+                    >
+                      أصدر الرابط
+                    </button>
+                    <button
+                      className="st-btn st-btn--ghost st-btn--mini"
+                      type="button"
+                      onClick={() => revokeOrder(order.code)}
+                      disabled={busy}
+                    >
+                      ألغِ
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </form>
 
         <form className="st-form st-form--release st-form--revoke" onSubmit={revoke} noValidate>

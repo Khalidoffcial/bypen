@@ -1252,3 +1252,45 @@
   border-radius: 12px;
   background: #0f0f13;
 }
+
+.st-orders {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.st-orders__row {
+  border: 1px solid var(--st-line, #26262c);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.st-orders__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.st-orders__meta {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.st-orders__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.st-btn--mini {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  min-height: 0;
+}
