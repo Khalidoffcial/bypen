@@ -56,20 +56,37 @@ export const useStreamBank = () => {
   return bank;
 };
 
-// ساعة الحالة: تتحدّث عند حدّ النافذة التالي بدل تحديث دوري.
+// مصدر الساعة: Date.now، ويمكن استبداله للاختبار بـ window.__bypenNow.
+// وجود هذا المدخل هو ما يجعل تبدّل اللوحة قابلًا للتحقق بإزاحة الساعة لا بقراءة الكود.
+export const clockNow = () =>
+  typeof window !== "undefined" && typeof window.__bypenNow === "function"
+    ? Number(window.__bypenNow())
+    : Date.now();
+
+// ساعة الحالة: تتحدّث عند حدّ النافذة التالي، أو عند حدث bypen:clock (اختبار أو تغيير يدوي).
 const useNow = () => {
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(() => clockNow());
   useEffect(() => {
     let timer;
     const arm = () => {
-      const delay = Math.max(1000, nextSlotAt(Date.now()) - Date.now() + 500);
+      const current = clockNow();
+      const delay = Math.max(1000, nextSlotAt(current) - current + 500);
       timer = window.setTimeout(() => {
-        setNow(Date.now());
+        setNow(clockNow());
         arm();
       }, Math.min(delay, 30 * 60 * 1000));
     };
+    const refresh = () => {
+      window.clearTimeout(timer);
+      setNow(clockNow());
+      arm();
+    };
     arm();
-    return () => window.clearTimeout(timer);
+    window.addEventListener("bypen:clock", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("bypen:clock", refresh);
+    };
   }, []);
   return now;
 };
