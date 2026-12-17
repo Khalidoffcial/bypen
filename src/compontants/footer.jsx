@@ -4,12 +4,13 @@ import { SECTIONS, sectionLabel } from "./categories.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 
-// وجهتا الدعم. الأرقام محفوظة مجزأة ومبعثرة في الحزمة، ولا تُركب
-// إلا بعد أن يضغط الزائر "إظهار الرقم"، حتى لا تُجمع آلياً من الصفحة.
-const SUPPORT = [
-  { key: "instapay", chunks: ["7014", "464", "101", "+20"], order: [3, 2, 1, 0], gap: " " },
-  { key: "vodafone", chunks: ["8597", "772", "0102"], order: [2, 1, 0], gap: " " },
-];
+// رابط إنستاباي الشخصي: يُرسله صاحب الموقع من تطبيق إنستاباي بصيغة
+// https://ipn.eg/S/<name>/instapay/... — ضعه هنا بين علامتي التنصيص ليظهر الزر.
+// لا يُعرض أي رقم هاتف لإنستاباي.
+export const INSTAPAY_URL = "";
+
+// فودافون كاش: الرقم محفوظ مجزأً في الحزمة ولا يُركب إلا بعد ضغط "إظهار الرقم".
+const SUPPORT = [{ key: "vodafone", chunks: ["8597", "772", "0102"], order: [2, 1, 0], gap: " " }];
 
 const assemble = (item) => item.order.map((index) => item.chunks[index]).join(item.gap);
 
@@ -88,6 +89,21 @@ const Footer = () => {
             <p className="support__note">{t(lang, "donateNote")}</p>
 
             <ul className="support__list">
+              {INSTAPAY_URL ? (
+                <li className="support__row">
+                  <div className="support__label">
+                    <span>{t(lang, "instapay")}</span>
+                  </div>
+                  <a
+                    className="support__copy support__link"
+                    href={INSTAPAY_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t(lang, "openInstapay")}
+                  </a>
+                </li>
+              ) : null}
               {SUPPORT.map((item) => (
                 <li key={item.key} className="support__row">
                   <div className="support__label">
