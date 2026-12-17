@@ -29,11 +29,20 @@ for (const number of inCatalog) {
 
 const bundleDir = "build/static/js";
 if (fs.existsSync(bundleDir)) {
+  // الحزمة نفسها تُفحص أيضًا: فيرجل تحقن REACT_APP_VERCEL_GIT_COMMIT_MESSAGE، فرسالة
+  // الالتزام تصل إلى المتصفح. رقم مكتوب في رسالة التزام يظهر هنا كما يظهر في الكود.
+  const inBundle = new Set();
   for (const file of fs.readdirSync(bundleDir)) {
     if (!file.endsWith(".js")) continue;
     const text = fs.readFileSync(path.join(bundleDir, file), "utf8");
+    for (const match of text.matchAll(/01\d{9}/g)) inBundle.add(match[0]);
     for (const number of REVOKED) {
       if (text.includes(number)) problems.push(`${bundleDir}/${file}: رقم مُلغى ${number}`);
+    }
+  }
+  for (const number of inBundle) {
+    if (!APPROVED.includes(number)) {
+      problems.push(`${bundleDir}: رقم غير موافَق عليه في الحزمة ${number}`);
     }
   }
 }
