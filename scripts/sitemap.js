@@ -37,6 +37,9 @@ const url = (loc, lastmod, changefreq, priority) =>
     url(`${BASE}/articles`, "", "daily", "0.9"),
     url(`${BASE}/novels`, "", "daily", "0.9"),
     url(`${BASE}/posts`, "", "weekly", "0.6"),
+    url(`${BASE}/courses`, "", "weekly", "0.7"),
+    url(`${BASE}/courses/programming-basics-ar`, "", "monthly", "0.6"),
+    url(`${BASE}/courses/english-for-beginners`, "", "monthly", "0.6"),
   ];
 
   for (const collection of collections) {

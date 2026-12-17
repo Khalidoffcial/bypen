@@ -30,6 +30,12 @@ const Sidebar = ({ collection, categories = [], activeCategory = "", total = 0 }
               <span className="side-nav__label">{sectionLabel(section.key, lang)}</span>
             </Link>
           ))}
+          <Link
+            to="/courses"
+            className={`side-nav__item${pathname.startsWith("/courses") ? " is-active" : ""}`}
+          >
+            <span className="side-nav__label">{t(lang, "courses")}</span>
+          </Link>
         </div>
       </div>
 

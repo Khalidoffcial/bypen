@@ -64,6 +64,12 @@ const Top = () => {
               </Link>
             );
           })}
+          <Link
+            to="/courses"
+            className={`site-nav__link${pathname.toLowerCase().startsWith("/courses") ? " is-active" : ""}`}
+          >
+            {t(lang, "courses")}
+          </Link>
         </nav>
 
         <form className="site-search" role="search" onSubmit={handleSubmit}>

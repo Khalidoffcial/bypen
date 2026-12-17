@@ -6,6 +6,9 @@ import Footer from "./footer.jsx";
 import Sidebar from "./sidebar.jsx";
 import ArticleDAO from "./Dao.js";
 import QuoteSlider from "./wise.jsx";
+import VerseOfDay from "./verseOfDay.jsx";
+import OnThisDay from "./onThisDay.jsx";
+import { CoursesTeaser } from "./courses.jsx";
 import { on, off } from "./eventBus";
 import {
   COLLECTION_SLUGS,
@@ -182,6 +185,15 @@ const ArticleBox = () => {
       {isHome ? (
         <div className="hero-wrap">
           <QuoteSlider />
+        </div>
+      ) : null}
+      {isHome ? (
+        <div className="dayband">
+          <div className="dayband__grid">
+            <VerseOfDay />
+            <OnThisDay />
+          </div>
+          <CoursesTeaser />
         </div>
       ) : null}
       <div className="page">

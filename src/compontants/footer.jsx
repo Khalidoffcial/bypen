@@ -64,6 +64,7 @@ const Footer = () => {
               {sectionLabel(section.key, lang)}
             </Link>
           ))}
+          <Link to="/courses">{t(lang, "courses")}</Link>
         </nav>
 
         <button type="button" className="site-footer__donate" onClick={() => setOpen(true)}>
