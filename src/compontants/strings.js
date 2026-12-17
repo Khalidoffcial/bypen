@@ -232,6 +232,122 @@ export const STRINGS = {
   },
 };
 
+
+// نصوص الصفحات التي أُضيفت مع خطة النمو: الأدلة، شرح الكود، الخدمات، والرئيسية الجديدة.
+const EXTRA_STRINGS = {
+  ar: {
+    homeEyebrow: "ByPen · تعلّم البرمجة بالعربية",
+    homeTitle: "تعلّم البرمجة من الصفر، بدروس قصيرة تعمل على هاتفك",
+    homeSub:
+      "دورات بالعربية في أساسيات البرمجة وHTML: كل درس يُقرأ في دقائق، بمثال يعمل وتمرين وحل. تقدّمك محفوظ في متصفحك بلا تسجيل.",
+    homeCtaPrimary: "ابدأ من الدرس الأول",
+    homeCtaSecondary: "مسار HTML كاملًا",
+    homeNote: "مجانًا · بلا حساب · بلا إعلانات تقطع الدرس",
+    homeArchiveText: "أرشيف الموقع: مقالات وروايات ومنشورات قصيرة.",
+    guidesEyebrow: "أدلة",
+    guidesTitle: "أدلة عملية للمبتدئين",
+    guidesSub:
+      "أدلة مكتوبة بالعربية تجيب سؤالًا واحدًا في كل مرة: من أين تبدأ، وكيف تستمر، وكيف تفرّق بين الأساسيات.",
+    allGuides: "كل الأدلة",
+    readGuide: "اقرأ الدليل",
+    updatedOn: "آخر تحديث",
+    guideToc: "محتويات الدليل",
+    guideFaq: "أسئلة متكررة",
+    relatedGuides: "أدلة قريبة من هذا",
+    guideCtaTitle: "حوّل القراءة إلى تمرين",
+    guideCtaText:
+      "الدليل يوضح الطريق، والدورة تمشي معك فيه: درس قصير، مثال يعمل، ثم تمرين تحله بنفسك.",
+    guideCtaButton: "ابدأ دورة أساسيات البرمجة",
+    guideCtaTrack: "مسار HTML",
+    guideMissing: "لم نجد هذا الدليل.",
+    explainNav: "اشرح كودك",
+    explainEyebrow: "أداة مجانية",
+    explainTitle: "اشرح لي هذا الكود",
+    explainSub:
+      "الصق أي كود من تمارينك، واحصل على شرح بالعربية لما يفعله. مفيد حين يعمل الكود ولا تعرف لماذا.",
+    explainCodeLabel: "الكود",
+    explainQuestionPlaceholder: "سؤالك عن الكود (اختياري)",
+    explainButton: "اشرح الكود",
+    explainWorking: "جارٍ الشرح…",
+    explainHint: "حتى 4000 حرف. لا تلصق كلمات مرور ولا مفاتيح.",
+    explainTooLong: "الكود أطول من 4000 حرف. اختصر على الجزء الذي تريد فهمه.",
+    explainOff: "هذه الأداة غير مفعّلة حاليًا. الدروس والتمارين تعمل كما هي.",
+    explainBusy: "طلبات كثيرة في اللحظة نفسها. انتظر دقيقة وأعد المحاولة.",
+    explainError: "تعذّر الحصول على شرح الآن. أعد المحاولة بعد قليل.",
+    explainAnswerTitle: "الشرح",
+    explainFaqTitle: "عن الأداة",
+    explainFaq1Q: "هل يُرسل الكود إلى مكان آخر؟",
+    explainFaq1A:
+      "نعم، يُرسل إلى خدمة ذكاء اصطناعي لتحليله وإرجاع الشرح، ولا نحفظه عندنا. لا تلصق أسرارًا أو كلمات مرور.",
+    explainFaq2Q: "هل تعمل بلا إنترنت؟",
+    explainFaq2A: "لا. هذه الأداة تحتاج اتصالًا. الدروس والتمارين تعمل بعد تحميل الصفحة.",
+    explainFaq3Q: "هل يكتب لي الكود بدلًا مني؟",
+    explainFaq3A: "لا، يشرح ما لديك فقط. الهدف أن تفهم، لا أن تنسخ.",
+    servicesTitle: "خدمات: صفحة ويب لمشروعك",
+    servicesSub:
+      "أبني صفحة واحدة واضحة تعمل على الهاتف، أو أصلح صفحة لديك، أو أراجع كودك الأول. السعر يُتفق عليه قبل البدء، والدفع بإنستاباي أو فودافون كاش.",
+    servicesEyebrow: "خدمات",
+    servicesCta: "افتح واتساب وابدأ",
+  },
+  en: {
+    homeEyebrow: "ByPen · Learn to code in Arabic",
+    homeTitle: "Learn to code from zero, in short lessons that work on your phone",
+    homeSub:
+      "Arabic courses on programming basics and HTML: each lesson takes minutes, with a runnable example and an exercise with an answer. Progress is saved in your browser, no account.",
+    homeCtaPrimary: "Start with lesson one",
+    homeCtaSecondary: "The full HTML track",
+    homeNote: "Free · no account · no ads inside lessons",
+    homeArchiveText: "The site archive: articles, novels and short posts.",
+    guidesEyebrow: "Guides",
+    guidesTitle: "Practical guides for beginners",
+    guidesSub:
+      "Arabic guides that answer one question at a time: where to start, how to keep going, how the basics fit together.",
+    allGuides: "All guides",
+    readGuide: "Read the guide",
+    updatedOn: "Updated",
+    guideToc: "On this page",
+    guideFaq: "Questions",
+    relatedGuides: "Related guides",
+    guideCtaTitle: "Turn reading into practice",
+    guideCtaText: "The guide shows the path; the course walks it with you: a short lesson, a working example, then an exercise.",
+    guideCtaButton: "Start the programming basics course",
+    guideCtaTrack: "HTML track",
+    guideMissing: "We could not find this guide.",
+    explainNav: "Explain code",
+    explainEyebrow: "Free tool",
+    explainTitle: "Explain this code to me",
+    explainSub:
+      "Paste any code from your exercises and get an Arabic explanation of what it does. Useful when it works and you do not know why.",
+    explainCodeLabel: "Code",
+    explainQuestionPlaceholder: "Your question about the code (optional)",
+    explainButton: "Explain the code",
+    explainWorking: "Explaining…",
+    explainHint: "Up to 4000 characters. Do not paste passwords or keys.",
+    explainTooLong: "The code is longer than 4000 characters. Trim it to the part you want explained.",
+    explainOff: "This tool is not enabled right now. The lessons and exercises work as usual.",
+    explainBusy: "Too many requests at once. Wait a minute and try again.",
+    explainError: "Could not get an explanation now. Try again shortly.",
+    explainAnswerTitle: "Explanation",
+    explainFaqTitle: "About the tool",
+    explainFaq1Q: "Is the code sent anywhere?",
+    explainFaq1A:
+      "Yes, it is sent to an AI service to analyse and return the explanation, and we do not store it. Do not paste secrets or passwords.",
+    explainFaq2Q: "Does it work offline?",
+    explainFaq2A: "No. This tool needs a connection. The lessons work once the page has loaded.",
+    explainFaq3Q: "Will it write the code for me?",
+    explainFaq3A: "No, it only explains what you have. The point is to understand, not to copy.",
+    servicesTitle: "Services: a web page for your project",
+    servicesSub:
+      "I build one clear page that works on phones, fix a page you already have, or review your first code. Price agreed before work starts, paid by InstaPay or Vodafone Cash inside Egypt.",
+    servicesEyebrow: "Services",
+    servicesCta: "Open WhatsApp",
+  },
+};
+
+Object.keys(EXTRA_STRINGS).forEach((key) => {
+  Object.assign(STRINGS[key] || {}, EXTRA_STRINGS[key]);
+});
+
 export const t = (lang, key, ...args) => {
   const table = STRINGS[lang] || STRINGS.ar;
   const value = table[key] !== undefined ? table[key] : STRINGS.ar[key];

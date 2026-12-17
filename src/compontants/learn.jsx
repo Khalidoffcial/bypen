@@ -8,6 +8,7 @@ import CodeExample from "./codeExample.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { TRACKS, trackById, chapterById, label, trackMinutes } from "../learn/index.js";
+import { OG_IMAGE, absolute, breadcrumbList, courseLd, learningResourceLd, ld } from "../seo.js";
 
 const PROGRESS_KEY = "bypen.learn";
 
@@ -52,6 +53,17 @@ export const LearnIndex = () => {
         <title>{`${t(lang, "learnTitle")} | ByPen`}</title>
         <meta name="description" content={t(lang, "learnSub")} />
         <link rel="canonical" href="https://bypen.vercel.app/learn" />
+        <meta property="og:image" content={OG_IMAGE} />
+        <meta property="og:url" content={absolute("/learn")} />
+        <meta property="og:type" content="website" />
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: "ByPen", path: "/" },
+              { name: t(lang, "learnTitle"), path: "/learn" },
+            ])
+          )}
+        </script>
       </Helmet>
       <Top />
       <main className="learnwrap">
@@ -130,6 +142,32 @@ export const TrackPage = () => {
         <title>{`${label(track.title, lang)} · ${t(lang, "learnTitle")} | ByPen`}</title>
         <meta name="description" content={label(track.summary, lang)} />
         <link rel="canonical" href={`https://bypen.vercel.app/learn/${track.id}`} />
+        <meta property="og:image" content={OG_IMAGE} />
+        <meta property="og:url" content={absolute(`/learn/${track.id}`)} />
+        <meta property="og:type" content="website" />
+        <script type="application/ld+json">
+          {ld(
+            courseLd({
+              name: label(track.title, "ar"),
+              description: label(track.summary, "ar"),
+              path: `/learn/${track.id}`,
+              minutes: trackMinutes(track),
+              chapters: track.chapters.map((chapter) => ({
+                name: label(chapter.title, "ar"),
+                path: `/learn/${track.id}/${chapter.id}`,
+              })),
+            })
+          )}
+        </script>
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: "ByPen", path: "/" },
+              { name: t(lang, "learnTitle"), path: "/learn" },
+              { name: label(track.title, "ar"), path: `/learn/${track.id}` },
+            ])
+          )}
+        </script>
       </Helmet>
       <Top />
       <main className="learnwrap">
@@ -223,6 +261,29 @@ export const ChapterPage = () => {
         <title>{`${label(chapter.title, lang)} · ${label(track.title, lang)} | ByPen`}</title>
         <meta name="description" content={label(chapter.title, lang)} />
         <link rel="canonical" href={`https://bypen.vercel.app/learn/${track.id}/${chapter.id}`} />
+        <meta property="og:image" content={OG_IMAGE} />
+        <meta property="og:url" content={absolute(`/learn/${track.id}/${chapter.id}`)} />
+        <meta property="og:type" content="article" />
+        <script type="application/ld+json">
+          {ld(
+            learningResourceLd({
+              name: label(chapter.title, "ar"),
+              description: `${label(chapter.title, "ar")} — ${label(track.title, "ar")}`,
+              path: `/learn/${track.id}/${chapter.id}`,
+              minutes: chapter.minutes,
+            })
+          )}
+        </script>
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: "ByPen", path: "/" },
+              { name: t(lang, "learnTitle"), path: "/learn" },
+              { name: label(track.title, "ar"), path: `/learn/${track.id}` },
+              { name: label(chapter.title, "ar"), path: `/learn/${track.id}/${chapter.id}` },
+            ])
+          )}
+        </script>
       </Helmet>
       <Top />
       <main className="learnwrap">

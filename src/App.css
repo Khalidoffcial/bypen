@@ -2565,3 +2565,497 @@ a.sponsored:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   صفحات النمو: الرئيسية، الأدلة، شرح الكود، الخدمات، ومساحة الإعلان.
+   كلها تعتمد متغيرات الألوان أعلاه، فتعمل في المظهرين بلا تعريف ثانٍ.
+   ========================================================================== */
+
+.home {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 26px 20px 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.home-hero {
+  padding: 40px 32px;
+  border-radius: calc(var(--radius) + 6px);
+  background: linear-gradient(140deg, var(--hero-from, #eef2ff), var(--hero-to, #e2ebff));
+  border: 1px solid var(--line);
+}
+
+[data-theme="dark"] .home-hero {
+  background: linear-gradient(140deg, var(--hero-from), var(--hero-to));
+}
+
+.home-hero__eyebrow {
+  margin: 0 0 10px;
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.home-hero__title {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4.4vw, 40px);
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.home-hero__sub {
+  margin: 0 0 22px;
+  max-width: 62ch;
+  color: var(--body);
+  font-size: 16.5px;
+  line-height: 1.85;
+}
+
+.home-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.home-hero__note {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 24px 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.home-band__text {
+  flex: 1 1 320px;
+}
+
+.home-band__sub {
+  margin: 6px 0 0;
+  color: var(--body);
+  font-size: 14.5px;
+  line-height: 1.8;
+}
+
+.home-archive {
+  padding: 20px 4px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.home-archive__text {
+  margin: 0 0 8px;
+}
+
+.home-archive__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.home-archive__links a {
+  color: var(--brand-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.home-archive__links a:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------- الأدلة */
+
+.guides-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.guide-card {
+  display: block;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-decoration: none;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.guide-card:hover,
+.guide-card:focus-visible {
+  border-color: var(--brand);
+  transform: translateY(-2px);
+}
+
+.guide-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.guide-card__tag {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: 700;
+}
+
+.guide-card__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.guide-card__desc {
+  margin: 0 0 12px;
+  color: var(--body);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.guide-card__more {
+  color: var(--brand-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.guide {
+  max-width: 74ch;
+  margin: 0 auto;
+  padding: 8px 0 10px;
+}
+
+.guide__head {
+  margin-bottom: 22px;
+}
+
+.guide__meta {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.guide__lead {
+  margin: 12px 0 0;
+  color: var(--body);
+  font-size: 17px;
+  line-height: 1.9;
+}
+
+.guide__toc {
+  padding: 16px 20px;
+  margin-bottom: 26px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.guide__toc ol {
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 2;
+}
+
+.guide__toc a {
+  color: var(--brand-ink);
+  text-decoration: none;
+}
+
+.guide__toc a:hover {
+  text-decoration: underline;
+}
+
+.guide__section {
+  margin-bottom: 30px;
+}
+
+.guide__h {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.guide__p {
+  margin: 0 0 14px;
+  color: var(--body);
+  font-size: 16.5px;
+  line-height: 2;
+}
+
+.guide__list {
+  margin: 0 0 16px;
+  padding-inline-start: 22px;
+  color: var(--body);
+  font-size: 16px;
+  line-height: 2;
+}
+
+.guide__code {
+  margin: 0 0 16px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.75;
+  text-align: left;
+}
+
+.guide__tip {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-inline-start: 3px solid var(--brand);
+  background: var(--brand-soft);
+  border-radius: 10px;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.guide__faq {
+  margin: 0;
+}
+
+.guide__faq-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.guide__faq-item dt {
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.guide__faq-item dd {
+  margin: 0;
+  color: var(--body);
+  line-height: 1.9;
+}
+
+.guide-cta {
+  margin: 8px auto 0;
+  max-width: 74ch;
+  padding: 26px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.guide-cta__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  color: var(--ink);
+}
+
+.guide-cta__text {
+  margin: 0 0 18px;
+  color: var(--body);
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.guide-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.guide-related {
+  margin: 34px auto 0;
+  max-width: 74ch;
+}
+
+/* --------------------------------------------------------- شرح الكود */
+
+.explain {
+  max-width: 74ch;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.explain__label {
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.explain__code,
+.explain__input {
+  width: 100%;
+  padding: 14px 16px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  resize: vertical;
+}
+
+.explain__code:focus,
+.explain__input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.explain__row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.explain__input {
+  flex: 1 1 240px;
+  font-family: inherit;
+  direction: rtl;
+}
+
+.explain__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.explain__hint.is-bad {
+  color: #b91c1c;
+}
+
+.explain__notice {
+  max-width: 74ch;
+  margin: 18px auto 0;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--body);
+  font-size: 14.5px;
+}
+
+.explain__answer {
+  max-width: 74ch;
+  margin: 24px auto 0;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* ------------------------------------------------------------ الخدمات */
+
+.services-note {
+  max-width: 74ch;
+  margin: 0 auto 22px;
+  padding: 12px 16px;
+  background: var(--brand-soft);
+  border-radius: 10px;
+  color: var(--brand-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  max-width: 900px;
+  margin: 0 auto 28px;
+}
+
+.services-card {
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.services-card__title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--ink);
+}
+
+.services-card__text {
+  margin: 0;
+  color: var(--body);
+  font-size: 14.5px;
+  line-height: 1.85;
+}
+
+/* ------------------------------------------------------- مساحة الإعلان */
+
+.adslot {
+  margin: 4px auto;
+  max-width: 100%;
+  min-height: 90px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.adslot--home {
+  margin: 0 auto;
+}
+
+@media (max-width: 720px) {
+  .home {
+    padding: 16px 14px 44px;
+    gap: 22px;
+  }
+
+  .home-hero {
+    padding: 26px 20px;
+  }
+
+  .home-band {
+    padding: 18px;
+  }
+
+  .guide__h {
+    font-size: 19.5px;
+  }
+
+  .guide__p,
+  .guide__list {
+    font-size: 16px;
+    line-height: 1.95;
+  }
+}

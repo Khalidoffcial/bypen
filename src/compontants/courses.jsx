@@ -8,6 +8,7 @@ import { t } from "./strings.js";
 import { COURSES, courseById, lessonById, courseMinutes, label } from "./courseData.js";
 import LessonVideo from "./lessonVideo.jsx";
 import Blocks from "./lessonBlocks.jsx";
+import { OG_IMAGE, absolute, breadcrumbList, courseLd, ld } from "../seo.js";
 
 // تقدّم الزائر يُحفظ في متصفحه فقط، ولا يُرسل إلى أي مكان.
 const STORAGE_KEY = "bypen.courses.progress";
@@ -110,6 +111,17 @@ export const CoursesIndex = () => {
         <title>{`${t(lang, "coursesTitle")} | ByPen`}</title>
         <meta name="description" content={t(lang, "coursesSub")} />
         <link rel="canonical" href="https://bypen.vercel.app/courses" />
+        <meta property="og:image" content={OG_IMAGE} />
+        <meta property="og:url" content={absolute("/courses")} />
+        <meta property="og:type" content="website" />
+        <script type="application/ld+json">
+          {ld(
+            breadcrumbList([
+              { name: "ByPen", path: "/" },
+              { name: t(lang, "coursesTitle"), path: "/courses" },
+            ])
+          )}
+        </script>
       </Helmet>
       <Top />
       <main className="coursewrap">
@@ -200,6 +212,34 @@ export const CoursePage = () => {
       <title>{`${course ? label(course.title, lang) : t(lang, "coursesTitle")} | ByPen`}</title>
       <meta name="description" content={course ? label(course.summary, lang) : t(lang, "coursesSub")} />
       <link rel="canonical" href={`https://bypen.vercel.app/courses${course ? `/${course.id}` : ""}`} />
+      <meta property="og:image" content={OG_IMAGE} />
+      <meta property="og:url" content={absolute(`/courses${course ? `/${course.id}` : ""}`)} />
+      <meta property="og:type" content="website" />
+      {course ? (
+        <script type="application/ld+json">
+          {ld(
+            courseLd({
+              name: label(course.title, "ar"),
+              description: label(course.summary, "ar"),
+              path: `/courses/${course.id}`,
+              minutes: courseMinutes(course),
+              chapters: course.lessons.map((lesson) => ({
+                name: label(lesson.title, "ar"),
+                path: `/courses/${course.id}/${lesson.id}`,
+              })),
+            })
+          )}
+        </script>
+      ) : null}
+      <script type="application/ld+json">
+        {ld(
+          breadcrumbList([
+            { name: "ByPen", path: "/" },
+            { name: t(lang, "coursesTitle"), path: "/courses" },
+            ...(course ? [{ name: label(course.title, "ar"), path: `/courses/${course.id}` }] : []),
+          ])
+        )}
+      </script>
     </Helmet>
   );
 

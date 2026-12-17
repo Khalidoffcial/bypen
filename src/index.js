@@ -5,6 +5,7 @@ import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { HelmetProvider } from 'react-helmet-async';
 import { PrefsProvider } from './compontants/prefs.jsx';
+import { installErrorBeacon } from './compontants/telemetry.js';
 
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
@@ -21,4 +22,13 @@ root.render(
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
+// النسخة المسبقة التي يولّدها scripts/prerender.js وقت البناء تُزال بعد أول رسم،
+// حتى يرى الزائر واجهة React وحدها. الزائر بلا JavaScript يبقى أمام النص الكامل.
+const prerendered = document.getElementById("prerender");
+if (prerendered) {
+  window.setTimeout(() => prerendered.remove(), 0);
+}
+
+installErrorBeacon();
+
 reportWebVitals();

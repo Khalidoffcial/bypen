@@ -1,0 +1,78 @@
+# مراقبة ByPen في غياب صاحب الموقع.
+# كل يوم: فحص الصفحات المهمة، نسخة احتياطية من محتوى Firebase، ونشر التقرير
+# على فرع backups (لا يُنشر منه موقع، فالإعدادات في vercel.json تمنع ذلك).
+# أي فشل يفتح Issue في المستودع، فيصل إشعار بالبريد.
+name: ByPen monitor
+
+on:
+  schedule:
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: bypen-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Health check
+        id: health
+        continue-on-error: true
+        run: node scripts/health-check.js
+
+      - name: Back up the Firebase content
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/publish/backups /tmp/publish/reports
+          if git ls-remote --heads origin backups | grep -q backups; then
+            git fetch --depth 1 origin backups
+            git archive FETCH_HEAD | tar -x -C /tmp/publish
+          fi
+          DAY="$(date -u +%F)"
+          curl -sf "https://tiaralamal-default-rtdb.firebaseio.com/.json" -o "/tmp/publish/backups/rtdb-$DAY.json"
+          cp -f "/tmp/publish/backups/rtdb-$DAY.json" /tmp/publish/backups/latest.json
+          ls -1t /tmp/publish/backups/rtdb-*.json | tail -n +15 | xargs -r rm -f
+          cp -f reports/*.md /tmp/publish/reports/ 2>/dev/null || true
+          echo "backups kept: $(ls -1 /tmp/publish/backups/rtdb-*.json | wc -l)"
+          du -sh /tmp/publish/backups
+
+      - name: Publish the report and the backup
+        run: |
+          set -euo pipefail
+          cd /tmp/publish
+          git init -q
+          git config user.name "bypen-monitor"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q -b backups
+          git add -A
+          git commit -qm "backup $(date -u +%F)" || echo "nothing new to commit"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" backups
+
+      - name: Open an issue when something is broken
+        if: steps.health.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          EXISTING="$(gh issue list --state open --search 'health check failed in:title' --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body-file reports/health-latest.md
+          else
+            gh issue create --title "ByPen health check failed $(date -u +%F)" --body-file reports/health-latest.md
+          fi
+
+      - name: Fail the run when something is broken
+        if: steps.health.outcome == 'failure'
+        run: exit 1

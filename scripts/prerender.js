@@ -1,0 +1,373 @@
+// يكتب لكل صفحة مهمة ملف HTML ثابتًا: عنوانها ووصفها وبياناتها المنظمة ونصها.
+// بلا هذا، تصل كل الصفحات إلى محرك البحث بنفس الملف الفارغ، لأن الموقع React
+// يعمل في المتصفح فقط. النص المكتوب هنا هو نفسه ما تعرضه الواجهة، ويزيله
+// React بعد أول رسم (src/index.js)، فلا يوجد محتوى مزدوج للزائر.
+const fs = require("fs");
+const path = require("path");
+const { loadModule } = require("./load-data");
+
+const root = path.join(__dirname, "..");
+const build = path.join(root, "build");
+const BASE = "https://bypen.vercel.app";
+
+if (!fs.existsSync(path.join(build, "index.html"))) {
+  console.warn("prerender: build/index.html غير موجود، تخطّي الخطوة");
+  process.exit(0);
+}
+
+const template = fs.readFileSync(path.join(build, "index.html"), "utf8");
+
+const esc = (value) =>
+  String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const label = (value, lang = "ar") => (value && (value[lang] || value.ar)) || "";
+
+const blocksText = (blocks = []) =>
+  blocks
+    .filter((block) => block.kind === "p")
+    .map((block) => block.text)
+    .slice(0, 2)
+    .join(" ");
+
+const load = (relative, key) => {
+  try {
+    const module = loadModule(path.join(root, relative));
+    return key ? module[key] : module;
+  } catch (error) {
+    console.warn(`prerender: skipped ${relative}: ${error.message}`);
+    return null;
+  }
+};
+
+const courses = load("src/compontants/courseData.js", "COURSES") || [];
+const guides = load("src/compontants/guides.js", "GUIDES") || [];
+const htmlTrack = (load("src/learn/html.js") || {}).default || null;
+
+const pages = [];
+
+const add = (page) => pages.push(page);
+
+add({
+  path: "/",
+  title: "ByPen | تعلّم البرمجة بالعربية خطوة بخطوة",
+  description:
+    "دورات قصيرة بالعربية في أساسيات البرمجة وHTML، مع أمثلة تعمل وتمارين وحلول، وصفحة تشرح لك أي كود تلصقه. مجانًا وبلا تسجيل.",
+  h1: "تعلّم البرمجة من الصفر، بدروس قصيرة تعمل على هاتفك",
+  intro:
+    "دورات بالعربية في أساسيات البرمجة وHTML: كل درس يُقرأ في دقائق، بمثال يعمل وتمرين وحل. تقدّمك محفوظ في متصفحك بلا تسجيل.",
+  links: [
+    { href: "/courses/programming-basics-ar", text: "دورة أساسيات البرمجة" },
+    { href: "/learn/html", text: "مسار HTML" },
+    { href: "/guides", text: "أدلة عملية للمبتدئين" },
+    { href: "/explain", text: "اشرح لي هذا الكود" },
+  ],
+  ld: [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "ByPen",
+      url: `${BASE}/`,
+      inLanguage: "ar",
+    },
+  ],
+});
+
+add({
+  path: "/courses",
+  title: "الدورات | ByPen",
+  description:
+    "دورات عربية قصيرة في أساسيات البرمجة واللغة الإنجليزية للمبتدئين: دروس متتابعة، أمثلة، وتمارين مع حلول.",
+  h1: "دورات قصيرة",
+  intro: "دروس متتابعة تُقرأ في دقائق، مع حفظ تقدمك في متصفحك بلا حساب.",
+  links: courses.map((course) => ({
+    href: `/courses/${course.id}`,
+    text: label(course.title),
+  })),
+});
+
+courses.forEach((course) => {
+  add({
+    path: `/courses/${course.id}`,
+    title: `${label(course.title)} | ByPen`,
+    description: label(course.summary),
+    h1: label(course.title),
+    intro: label(course.summary),
+    links: course.lessons.map((lesson) => ({
+      href: `/courses/${course.id}/${lesson.id}`,
+      text: label(lesson.title),
+    })),
+    ld: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: label(course.title),
+        description: label(course.summary),
+        inLanguage: "ar",
+        url: `${BASE}/courses/${course.id}`,
+        isAccessibleForFree: true,
+        provider: { "@type": "Organization", name: "ByPen", url: `${BASE}/` },
+        hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
+      },
+    ],
+  });
+});
+
+add({
+  path: "/learn",
+  title: "المسارات | ByPen",
+  description: "مسارات تعلّم مرتبة بالعربية: فصول قصيرة، مثال يعمل في كل فصل، وتمرين بحل مخفي.",
+  h1: "مسارات التعلّم",
+  intro: "فصول قصيرة تبدأ من أول وسم وتنتهي بصفحة كاملة تعمل.",
+  links: htmlTrack ? [{ href: `/learn/${htmlTrack.id}`, text: label(htmlTrack.title) }] : [],
+});
+
+if (htmlTrack) {
+  add({
+    path: `/learn/${htmlTrack.id}`,
+    title: `${label(htmlTrack.title)} · مسارات التعلّم | ByPen`,
+    description: label(htmlTrack.summary),
+    h1: label(htmlTrack.title),
+    intro: label(htmlTrack.summary),
+    links: htmlTrack.chapters.map((chapter) => ({
+      href: `/learn/${htmlTrack.id}/${chapter.id}`,
+      text: label(chapter.title),
+    })),
+    ld: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: label(htmlTrack.title),
+        description: label(htmlTrack.summary),
+        inLanguage: "ar",
+        url: `${BASE}/learn/${htmlTrack.id}`,
+        isAccessibleForFree: true,
+        provider: { "@type": "Organization", name: "ByPen", url: `${BASE}/` },
+      },
+    ],
+  });
+
+  htmlTrack.chapters.forEach((chapter) => {
+    add({
+      path: `/learn/${htmlTrack.id}/${chapter.id}`,
+      title: `${label(chapter.title)} · ${label(htmlTrack.title)} | ByPen`,
+      description: blocksText(chapter.blocks).slice(0, 155) || label(chapter.title),
+      h1: label(chapter.title),
+      intro: blocksText(chapter.blocks).slice(0, 320),
+      links: [
+        { href: `/learn/${htmlTrack.id}`, text: `كل فصول ${label(htmlTrack.title)}` },
+        { href: "/courses/programming-basics-ar", text: "دورة أساسيات البرمجة" },
+      ],
+      ld: [
+        {
+          "@context": "https://schema.org",
+          "@type": "LearningResource",
+          name: label(chapter.title),
+          description: blocksText(chapter.blocks).slice(0, 200),
+          inLanguage: "ar",
+          learningResourceType: "lesson",
+          educationalLevel: "beginner",
+          isAccessibleForFree: true,
+          url: `${BASE}/learn/${htmlTrack.id}/${chapter.id}`,
+        },
+      ],
+    });
+  });
+
+  add({
+    path: `/learn/${htmlTrack.id}/cheatsheet`,
+    title: `ورقة ${label(htmlTrack.title)} المرجعية | ByPen`,
+    description: `كل أوامر ${label(htmlTrack.title)} في صفحة واحدة، للمراجعة أو الطباعة أو التحميل كملف PDF.`,
+    h1: `ورقة ${label(htmlTrack.title)} المرجعية`,
+    intro: "المسار كله في صفحة واحدة، للمراجعة أو الطباعة أو التحميل كملف PDF.",
+    links: [{ href: `/learn/${htmlTrack.id}`, text: `مسار ${label(htmlTrack.title)}` }],
+  });
+}
+
+add({
+  path: "/cheatsheets",
+  title: "الأوراق المرجعية | ByPen",
+  description: "أوراق مرجعية عربية للأوامر التي تُنسى: تُقرأ في دقيقة، وتُطبع، وتُحمّل كملف PDF.",
+  h1: "الأوراق المرجعية",
+  intro: "الأوامر التي تحتاجها كثيرًا، في صفحة واحدة قابلة للطباعة.",
+  links: htmlTrack
+    ? [
+        { href: `/learn/${htmlTrack.id}/cheatsheet`, text: `ورقة ${label(htmlTrack.title)}` },
+        { href: "/learn", text: "كل المسارات" },
+      ]
+    : [],
+});
+
+add({
+  path: "/guides",
+  title: "أدلة عملية للمبتدئين | ByPen",
+  description:
+    "أدلة مكتوبة بالعربية تجيب سؤالًا واحدًا في كل مرة: من أين تبدأ، وكيف تستمر، وكيف تفرّق بين الأساسيات.",
+  h1: "أدلة عملية للمبتدئين",
+  intro: "أدلة قصيرة تجيب سؤال البداية، وتربطك بالدورة التي تمشي معك خطوة بخطوة.",
+  links: guides.map((guide) => ({ href: `/guides/${guide.slug}`, text: label(guide.title) })),
+});
+
+guides.forEach((guide) => {
+  add({
+    path: `/guides/${guide.slug}`,
+    title: `${label(guide.title)} | ByPen`,
+    description: label(guide.description),
+    h1: label(guide.title),
+    intro: label(guide.description),
+    sections: guide.sections.map((section) => ({ h: section.h, p: (section.p || [])[0] || "" })),
+    links: [
+      { href: "/courses/programming-basics-ar", text: "دورة أساسيات البرمجة" },
+      { href: "/guides", text: "كل الأدلة" },
+    ],
+    ld: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: label(guide.title),
+        description: label(guide.description),
+        inLanguage: "ar",
+        mainEntityOfPage: { "@type": "WebPage", "@id": `${BASE}/guides/${guide.slug}` },
+        datePublished: guide.updated,
+        dateModified: guide.updated,
+        author: { "@type": "Organization", name: "ByPen", url: `${BASE}/` },
+        publisher: { "@type": "Organization", name: "ByPen", url: `${BASE}/` },
+      },
+      ...(guide.faq && guide.faq.length
+        ? [
+            {
+              "@context": "https://schema.org",
+              "@type": "FAQPage",
+              mainEntity: guide.faq.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+              })),
+            },
+          ]
+        : []),
+    ],
+  });
+});
+
+add({
+  path: "/explain",
+  title: "اشرح لي هذا الكود | ByPen",
+  description:
+    "الصق أي كود من تمارينك، واحصل على شرح بالعربية لما يفعله. أداة مجانية لمن يعمل الكود عنده ولا يعرف لماذا.",
+  h1: "اشرح لي هذا الكود",
+  intro:
+    "الصق أي كود من تمارينك، واحصل على شرح بالعربية لما يفعله. مفيد حين يعمل الكود ولا تعرف لماذا.",
+  links: [
+    { href: "/courses/programming-basics-ar", text: "دورة أساسيات البرمجة" },
+    { href: "/guides/html-css-javascript", text: "الفرق بين HTML وCSS وJavaScript" },
+  ],
+});
+
+add({
+  path: "/services",
+  title: "خدمات: صفحة ويب لمشروعك | ByPen",
+  description:
+    "صفحة واحدة واضحة تعمل على الهاتف، أو إصلاح صفحة لديك، أو مراجعة كودك الأول. السعر يُتفق عليه قبل البدء، والدفع بإنستاباي أو فودافون كاش.",
+  h1: "خدمات: صفحة ويب لمشروعك",
+  intro:
+    "أبني صفحة واحدة واضحة تعمل على الهاتف، أو أصلح صفحة لديك، أو أراجع كودك الأول. السعر يُتفق عليه قبل البدء.",
+  links: [{ href: "/guides", text: "أدلة للمبتدئين" }],
+  ld: [
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      name: "خدمات صفحات الويب",
+      description: "بناء صفحة ويب واحدة، إصلاح صفحة قائمة، ومراجعة كود مبتدئ.",
+      areaServed: "EG",
+      provider: { "@type": "Organization", name: "ByPen", url: `${BASE}/` },
+    },
+  ],
+});
+
+const headFor = (page) => {
+  const url = `${BASE}${page.path === "/" ? "/" : page.path}`;
+  const ld = (page.ld || [])
+    .map((item) => `    <script type="application/ld+json">${JSON.stringify(item).replace(/</g, "\\u003c")}</script>`)
+    .join("\n");
+  return [
+    `    <title>${esc(page.title)}</title>`,
+    `    <meta name="description" content="${esc(page.description)}" />`,
+    `    <link rel="canonical" href="${esc(url)}" />`,
+    `    <meta property="og:site_name" content="ByPen" />`,
+    `    <meta property="og:title" content="${esc(page.title)}" />`,
+    `    <meta property="og:description" content="${esc(page.description)}" />`,
+    `    <meta property="og:url" content="${esc(url)}" />`,
+    `    <meta property="og:image" content="${BASE}/og.jpg" />`,
+    `    <meta property="og:image:width" content="1200" />`,
+    `    <meta property="og:image:height" content="630" />`,
+    `    <meta property="og:locale" content="ar_EG" />`,
+    `    <meta property="og:type" content="website" />`,
+    `    <meta name="twitter:card" content="summary_large_image" />`,
+    ld,
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+
+const bodyFor = (page) => {
+  const links = (page.links || [])
+    .map((link) => `        <li><a href="${esc(link.href)}">${esc(link.text)}</a></li>`)
+    .join("\n");
+  const sections = (page.sections || [])
+    .map(
+      (section) =>
+        `      <section>\n        <h2>${esc(section.h)}</h2>\n        ${section.p ? `<p>${esc(section.p)}</p>` : ""}\n      </section>`
+    )
+    .join("\n");
+  return [
+    '  <div id="prerender" dir="rtl" lang="ar">',
+    `    <header>\n      <h1>${esc(page.h1)}</h1>\n      ${page.intro ? `<p>${esc(page.intro)}</p>` : ""}\n    </header>`,
+    sections ? `    <div>\n${sections}\n    </div>` : "",
+    links ? `    <nav>\n      <ul>\n${links}\n      </ul>\n    </nav>` : "",
+    "  </div>",
+  ]
+    .filter(Boolean)
+    .join("\n");
+};
+
+// بناء CRA يحذف تعليقات HTML، لذلك نستبدل الوسوم نفسها بدل الاعتماد على علامات.
+const render = (page) => {
+  let html = template
+    .replace(/<title>[\s\S]*?<\/title>/gi, "")
+    .replace(/<meta name="description"[^>]*>/gi, "")
+    .replace(/<meta property="og:[^>]*>/gi, "")
+    .replace(/<meta name="twitter:[^>]*>/gi, "")
+    .replace(/<link rel="canonical"[^>]*>/gi, "")
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, "");
+
+  html = html.replace("</head>", `${headFor(page)}\n  </head>`);
+  html = html.replace('<div id="root"></div>', `<div id="root"></div>\n${bodyFor(page)}`);
+  return html;
+};
+
+let written = 0;
+pages.forEach((page) => {
+  const html = render(page);
+  if (page.path === "/") {
+    fs.writeFileSync(path.join(build, "index.html"), html);
+    written += 1;
+    return;
+  }
+  const dir = path.join(build, page.path.replace(/^\//, ""));
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), html);
+  written += 1;
+});
+
+// ملف احتياطي لمسار Vercel: بعض الإعدادات تفضّل name.html على name/index.html
+pages
+  .filter((page) => page.path !== "/" && page.path.split("/").filter(Boolean).length === 1)
+  .forEach((page) => {
+    fs.writeFileSync(path.join(build, `${page.path.replace(/^\//, "")}.html`), render(page));
+  });
+
+console.log(`prerender: ${written} pages written`);

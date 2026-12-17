@@ -71,6 +71,18 @@ const Top = () => {
             {t(lang, "courses")}
           </Link>
           <Link
+            to="/guides"
+            className={`site-nav__link${pathname.toLowerCase().startsWith("/guides") ? " is-active" : ""}`}
+          >
+            {t(lang, "guidesTitle")}
+          </Link>
+          <Link
+            to="/explain"
+            className={`site-nav__link${pathname.toLowerCase().startsWith("/explain") ? " is-active" : ""}`}
+          >
+            {t(lang, "explainNav")}
+          </Link>
+          <Link
             to="/learn"
             className={`site-nav__link${
               pathname.toLowerCase().startsWith("/learn") || pathname.toLowerCase().startsWith("/cheatsheets")
