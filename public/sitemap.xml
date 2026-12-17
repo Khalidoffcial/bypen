@@ -409,6 +409,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://bypen.vercel.app/learn/javascript/async</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://bypen.vercel.app/learn/networking</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>

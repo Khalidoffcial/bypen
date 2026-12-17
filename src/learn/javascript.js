@@ -1,12 +1,12 @@
-// مسار JavaScript: كتابة أصلية لـ ByPen. أحد عشر فصلًا، كل مثال يعمل داخل الصفحة ويطبع نتيجته.
+// مسار JavaScript: كتابة أصلية لـ ByPen. اثنا عشر فصلًا، كل مثال يعمل داخل الصفحة ويطبع نتيجته.
 const javascript = {
   id: "javascript",
   exampleKind: "js",
   title: { ar: "JavaScript", en: "JavaScript" },
   subtitle: { ar: "منطق الصفحة وتفاعلها", en: "The logic and interaction of a page" },
   summary: {
-    ar: "أحد عشر فصلًا من أول متغير إلى التعامل مع الصفحة والأحداث. كل مثال يعمل ويطبع نتيجته أمامك، وكل فصل ينتهي بتمرين.",
-    en: "Eleven chapters from your first variable to working with the page and events. Every example runs and prints its result, and each chapter ends with an exercise.",
+    ar: "اثنا عشر فصلًا من أول متغير إلى الطلبات غير المتزامنة. كل مثال يعمل ويطبع نتيجته أمامك، وكل فصل ينتهي بتمرين.",
+    en: "Twelve chapters from your first variable to asynchronous requests. Every example runs and prints its result, and each chapter ends with an exercise.",
   },
   chapters: [
     {
@@ -225,12 +225,34 @@ const javascript = {
         { kind: "tip", text: "إذا تكرر حدث يعمل مرتين، فغالبًا ربطت المستمع مرتين. اربطه مرة واحدة خارج أي دالة تتكرر." },
       ],
       example: {
-        code: "const btn = document.querySelector(\"button\");\nconst out = document.querySelector(\"#out\");\nlet count = 0;\nbtn.addEventListener(\"click\", () => {\n  count = count + 1;\n  out.textContent = \"عدد الضغطات: \" + count;\n});",
-        note: "اضغط الزر في المعاينة وسترى العد يزيد في العنصر.",
+        code: "const out = document.querySelector(\"#out\");\nconst btn = document.createElement(\"button\");\nbtn.textContent = \"اضغطني\";\ndocument.body.appendChild(btn);\nlet count = 0;\nbtn.addEventListener(\"click\", () => {\n  count = count + 1;\n  out.textContent = \"عدد الضغطات: \" + count;\n});",
+        note: "المعاينة تبدأ بصفحة فارغة، فالمثال ينشئ زرّه أولًا ثم يربط الحدث به. اضغط الزر وسترى العد يزيد.",
       },
       exercise: {
         task: "اربط حدث click بزر يطبع \"أهلًا\" في الطابعة.",
         answer: "document.querySelector(\"button\").addEventListener(\"click\", () => {\n  console.log(\"أهلًا\");\n});",
+      },
+    },
+    {
+      id: "async",
+      minutes: 8,
+      title: { ar: "غير المتزامن: الوعود و async/await", en: "Async: promises and async/await" },
+      blocks: [
+        { kind: "p", text: "بعض العمل لا ينتهي في اللحظة نفسها: طلب إلى خادم، أو قراءة ملف، أو انتظار مؤقت. لو وقفت JavaScript لتنتظره، تجمّدت الصفحة كلها ولم يستجب أي زر. لذلك لا تنتظر: تسلّم العمل، وتُكمل، وتعود إلى النتيجة حين تجهز." },
+        { kind: "p", text: "الوعد (Promise) كائن يمثّل نتيجة ستصل لاحقًا. يبدأ pending، وينتهي إما fulfilled بقيمة، أو rejected بسبب. تستهلكه بطريقتين: then مع catch، أو await داخل دالة async، وهي الصيغة الأوضح." },
+        { kind: "code", text: "async function loadUser() {\n  try {\n    const res = await fetch(\"/api/user\");\n    if (!res.ok) throw new Error(\"الحالة \" + res.status);\n    const user = await res.json();\n    console.log(user.name);\n  } catch (error) {\n    console.log(\"فشل الطلب:\", error.message);\n  }\n}" },
+        { kind: "p", text: "await لا يوقف الصفحة، بل يوقف الدالة التي كُتب فيها فقط. بقية الصفحة تكمل: الأزرار تعمل، والتمرير يعمل، والأحداث تُعالج. هذا هو الفرق بين انتظار يجمّد كل شيء وانتظار يتعاون معه." },
+        { kind: "list", items: ["fetch يعيد وعدًا، وawait عليه يعطي كائن الاستجابة.", "fetch لا يرفض عند 404 أو 500، فافحص res.ok بنفسك.", "try/catch حول await يمسك رفض الوعد كما يمسك الخطأ العادي.", "Promise.all([a, b]) يشغّل الطلبات معًا وينتظرها كلها، وهو أسرع من انتظارها واحدة بعد أخرى.", "نسيان await يعطيك وعدًا لا قيمة، فترى [object Promise] حيث تتوقع نصًا."] },
+        { kind: "p", text: "الترتيب يبدو معكوسًا في البداية: الكود الذي بعد await يكمل قبل الكود الذي بعد الاستدعاء. هذا ليس خطأ، هذا معنى عدم الانتظار. المثال أدناه يرقّم السطور ليُريك الترتيب الحقيقي." },
+        { kind: "tip", text: "ضع await داخل try دائمًا. وللطلبات المستقلة استخدم Promise.all بدل سلسلة await: المدة تصبح مدة أطول طلب، لا مجموع الطلبات." },
+      ],
+      example: {
+        code: "const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\nasync function run() {\n  console.log(\"١ بداية الدالة\");\n  await wait(400);\n  console.log(\"٣ بعد الانتظار داخل الدالة\");\n  try {\n    await Promise.reject(new Error(\"الخادم لم يجب\"));\n  } catch (error) {\n    console.log(\"٤ أمسكنا الخطأ:\", error.message);\n  }\n}\n\nrun();\nconsole.log(\"٢ السطر بعد الاستدعاء لم ينتظر\");",
+        note: "الترقيم هو الترتيب الذي سيظهر: ١ ثم ٢ ثم ٣ ثم ٤. السطر ٢ ظهر قبل ٣ لأن الدالة وحدها هي التي انتظرت.",
+      },
+      exercise: {
+        task: "اكتب دالة async تجلب قائمة مقالات من /api/posts وتطبع عددها، وتطبع رسالة واضحة إذا فشل الطلب.",
+        answer: "async function countPosts() {\n  try {\n    const res = await fetch(\"/api/posts\");\n    if (!res.ok) throw new Error(\"الحالة \" + res.status);\n    const posts = await res.json();\n    console.log(\"عدد المقالات:\", posts.length);\n  } catch (error) {\n    console.log(\"تعذّر الجلب:\", error.message);\n  }\n}\ncountPosts();",
       },
     },
   ],
@@ -300,6 +322,16 @@ const javascript = {
         { code: "el.classList.add(\"done\")", note: { ar: "تغيير الأصناف", en: "Change classes" } },
         { code: "el.addEventListener(\"click\", fn)", note: { ar: "ربط حدث", en: "Bind an event" } },
         { code: "event.preventDefault()", note: { ar: "منع السلوك الافتراضي", en: "Stop the default behaviour" } },
+      ],
+    },
+    {
+      group: { ar: "غير المتزامن", en: "Async" },
+      items: [
+        { code: "async function f() { await x; }", note: { ar: "دالة تنتظر بلا أن تجمّد الصفحة", en: "A function that waits without freezing the page" } },
+        { code: "fetch(url).then(r => r.json())", note: { ar: "طلب شبكة يعيد وعدًا", en: "A network request that returns a promise" } },
+        { code: "res.ok / res.status", note: { ar: "فحص نجاح الطلب بنفسك", en: "Check success yourself" } },
+        { code: "Promise.all([a, b])", note: { ar: "طلبات متوازية معًا", en: "Run requests in parallel" } },
+        { code: "try { await f(); } catch (e) {}", note: { ar: "الإمساك برفض الوعد", en: "Catch a rejected promise" } },
       ],
     },
   ],
