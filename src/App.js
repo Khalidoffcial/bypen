@@ -1,6 +1,7 @@
 import './App.css';
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import HomePage from './homepage.jsx';
+import { StreamPage } from './compontants/stream.jsx';
 import ArticleBox from './compontants/articleBox.jsx';
 import AdminArticle from './compontants/adminArticle.jsx';
 import Articlereading from './compontants/articlereading.jsx';
@@ -29,6 +30,7 @@ function App() {
         <Route path='/guides/:guideSlug' element={<GuidePage />} />
         <Route path='/explain' element={<ExplainPage />} />
         <Route path='/services' element={<ServicesPage />} />
+        <Route path='/stream' element={<StreamPage />} />
         <Route path='/:typeArticle' element={<ArticleBox />} />
         <Route path='*' element={<ArticleBox />} />
       </Routes>

@@ -1,0 +1,228 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
+import Top from "./top.jsx";
+import Footer from "./footer.jsx";
+import { usePrefs } from "./prefs.jsx";
+import { t } from "./strings.js";
+import { absolute } from "../seo.js";
+
+// محتوى يتغيّر كل خمس ساعات، بلا ناشر ولا مهمة مجدولة:
+// الفهرسة تُحسب من الساعة نفسها، فالعنصر يتبدّل وحده ويبقى نفسه لكل زائر في نفس النافذة.
+export const SLOT_MS = 5 * 60 * 60 * 1000;
+const CACHE_KEY = "bypen.stream.bank";
+let memory = null;
+
+export const slotOf = (now) => Math.floor(now / SLOT_MS);
+export const nextSlotAt = (now) => (slotOf(now) + 1) * SLOT_MS;
+export const itemAt = (bank, now) => (bank && bank.length ? bank[slotOf(now) % bank.length] : null);
+
+export const useStreamBank = () => {
+  const [bank, setBank] = useState(memory);
+
+  useEffect(() => {
+    if (bank) return;
+    let alive = true;
+    const apply = (data) => {
+      if (!alive || !Array.isArray(data) || !data.length) return;
+      memory = data;
+      setBank(data);
+    };
+    try {
+      const raw = window.localStorage.getItem(CACHE_KEY);
+      if (raw) apply(JSON.parse(raw));
+    } catch (error) {
+      /* لا شيء: نقرأ الملف */
+    }
+    if (!memory) {
+      fetch("/content/stream.json")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!Array.isArray(data) || !data.length) return;
+          try {
+            window.localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+          } catch (error) {
+            /* التخزين ممتلئ: لا يهم */
+          }
+          apply(data);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      alive = false;
+    };
+  }, [bank]);
+
+  return bank;
+};
+
+// ساعة الحالة: تتحدّث عند حدّ النافذة التالي بدل تحديث دوري.
+const useNow = () => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    let timer;
+    const arm = () => {
+      const delay = Math.max(1000, nextSlotAt(Date.now()) - Date.now() + 500);
+      timer = window.setTimeout(() => {
+        setNow(Date.now());
+        arm();
+      }, Math.min(delay, 30 * 60 * 1000));
+    };
+    arm();
+    return () => window.clearTimeout(timer);
+  }, []);
+  return now;
+};
+
+const TYPE_LABEL = {
+  term: { ar: "مصطلح", en: "Term" },
+  exercise: { ar: "تمرين", en: "Exercise" },
+  tip: { ar: "نصيحة", en: "Tip" },
+  poetry: { ar: "بيت شعر", en: "Poetry line" },
+  word: { ar: "كلمة إنجليزية", en: "English word" },
+  wisdom: { ar: "حكمة", en: "Wisdom line" },
+};
+
+export const streamTypeLabel = (type, lang) => {
+  const entry = TYPE_LABEL[type];
+  return entry ? entry[lang] || entry.ar : type;
+};
+
+const remaining = (now, lang) => {
+  const left = nextSlotAt(now) - now;
+  const hours = Math.floor(left / 3600000);
+  const minutes = Math.max(1, Math.round((left % 3600000) / 60000));
+  return lang === "en"
+    ? `${hours > 0 ? `${hours}h ` : ""}${minutes}m until the next item`
+    : `يتغيّر بعد ${hours > 0 ? `${hours} ساعة و` : ""}${minutes} دقيقة`;
+};
+
+const ItemBody = ({ item, lang, big = false }) => (
+  <>
+    {item.type === "term" ? (
+      <code className={`stream__code${big ? " stream__code--big" : ""}`} dir="ltr">
+        {item.text}
+      </code>
+    ) : (
+      <p className={`stream__text${big ? " stream__text--big" : ""}`}>{item.text}</p>
+    )}
+    {item.note ? <p className="stream__note">{item.note}</p> : null}
+    {item.answer ? (
+      <details className="stream__answer">
+        <summary>{t(lang, "showAnswer")}</summary>
+        <pre className="stream__answer-body" dir="ltr">
+          {item.answer}
+        </pre>
+      </details>
+    ) : null}
+  </>
+);
+
+export const StreamCard = ({ className = "" }) => {
+  const { lang } = usePrefs();
+  const bank = useStreamBank();
+  const now = useNow();
+  const item = useMemo(() => itemAt(bank, now), [bank, now]);
+
+  if (!item) return null;
+
+  return (
+    <section className={`stream ${className}`.trim()} aria-label={t(lang, "streamTitle")}>
+      <div className="stream__head">
+        <p className="panel__eyebrow">{t(lang, "streamEyebrow")}</p>
+        <span className="stream__type">{streamTypeLabel(item.type, lang)}</span>
+      </div>
+      <ItemBody item={item} lang={lang} />
+      <p className="stream__meta">
+        <span>{item.source}</span>
+        <span aria-hidden="true">·</span>
+        <span>{remaining(now, lang)}</span>
+      </p>
+      <div className="stream__actions">
+        {item.href ? (
+          <Link className="learn-cta learn-cta--ghost learn-cta--small" to={item.href}>
+            {t(lang, "streamOpenSource")}
+          </Link>
+        ) : null}
+        <Link className="stream__more" to="/stream">
+          {t(lang, "streamPageLink")}
+        </Link>
+      </div>
+    </section>
+  );
+};
+
+export const StreamPage = () => {
+  const { lang } = usePrefs();
+  const bank = useStreamBank();
+  const now = useNow();
+  const item = useMemo(() => itemAt(bank, now), [bank, now]);
+  const previous = useMemo(() => {
+    if (!bank || !bank.length) return [];
+    const index = slotOf(now) % bank.length;
+    return [1, 2, 3].map((step) => bank[(index - step + bank.length * 2) % bank.length]);
+  }, [bank, now]);
+
+  const title = t(lang, "streamTitle");
+
+  return (
+    <>
+      <Helmet>
+        <title>{`${title} | ByPen`}</title>
+        <meta name="description" content={t(lang, "streamSub")} />
+        <link rel="canonical" href={absolute("/stream")} />
+      </Helmet>
+      <Top />
+      <main className="learnwrap">
+        <header className="feed__head">
+          <div>
+            <p className="feed__eyebrow">{t(lang, "streamEyebrow")}</p>
+            <h1 className="feed__title">{title}</h1>
+            <p className="feed__sub">{t(lang, "streamSub")}</p>
+          </div>
+        </header>
+
+        {item ? (
+          <section className="stream stream--page">
+            <div className="stream__head">
+              <span className="stream__type">{streamTypeLabel(item.type, lang)}</span>
+              <span className="stream__clock">{remaining(now, lang)}</span>
+            </div>
+            <ItemBody item={item} lang={lang} big />
+            <p className="stream__meta">
+              <span>{item.source}</span>
+            </p>
+            {item.href ? (
+              <Link className="learn-cta learn-cta--ghost learn-cta--small" to={item.href}>
+                {t(lang, "streamOpenSource")}
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
+
+        {previous.length ? (
+          <section className="stream-past">
+            <h2 className="lesson-list__title">{t(lang, "streamPast")}</h2>
+            <ul className="stream-past__list">
+              {previous.map((entry, index) => (
+                <li className="stream-past__item" key={`${entry.type}-${entry.text}-${index}`}>
+                  <span className="stream__type">{streamTypeLabel(entry.type, lang)}</span>
+                  {entry.type === "term" ? (
+                    <code className="stream__code" dir="ltr">
+                      {entry.text}
+                    </code>
+                  ) : (
+                    <span className="stream-past__text">{entry.text}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        <p className="course-note">{t(lang, "streamNote")}</p>
+      </main>
+      <Footer />
+    </>
+  );
+};
