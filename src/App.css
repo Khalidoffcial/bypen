@@ -1019,12 +1019,12 @@ a {
     padding-bottom: 4px;
   }
 
+  /* على الجوال يلتف الصف بدل أن يُقتطع بلا أي إشارة للتمرير. */
   .side-nav__group {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
     padding-bottom: 2px;
   }
 
@@ -2586,8 +2586,7 @@ a.sponsored:focus-visible {
 .home-hero {
   padding: 40px 32px;
   border-radius: calc(var(--radius) + 6px);
-<<<<<<< HEAD
-  background: linear-gradient(140deg, #eef2ff 0%, #dfe8ff 100%);
+  background: #eef2ff;
   border: 1px solid #d7e0f7;
   color: #111827;
 }
@@ -2609,7 +2608,7 @@ a.sponsored:focus-visible {
 }
 
 [data-theme="dark"] .home-hero {
-  background: linear-gradient(140deg, #182742 0%, #1f3459 100%);
+  background: #182742;
   border-color: #2c3f63;
   color: #eef0f4;
 }
@@ -2628,14 +2627,6 @@ a.sponsored:focus-visible {
 
 [data-theme="dark"] .home-hero__note {
   color: #a3adbe;
-=======
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-
-[data-theme="dark"] .home-hero {
-  background: var(--surface-2);
->>>>>>> origin/main
 }
 
 .home-hero__eyebrow {
