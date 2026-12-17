@@ -86,6 +86,16 @@ pages.push({
 });
 
 pages.push({
+  path: "/store/review",
+  title: "مراجعة الطلبات | ByPen",
+  description: "صفحة المراجع: قراءة الطلبات، عرض الإيصال، وإصدار الطلب بعد التأكد من التحويل.",
+  h1: "مراجعة الطلبات",
+  intro: "مفتاح المراجع يقرأ الطلبات ويعرض الإيصالات ويصدر الطلب، ولا يرفع كتبًا ولا يلغي روابط.",
+  noindex: true,
+  links: [{ href: "/store", text: "المتجر" }],
+});
+
+pages.push({
   path: "/picks",
   title: "ترشيحات: جهاز وكتاب قبل أن تبدأ | ByPen",
   description:

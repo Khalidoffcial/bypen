@@ -32,6 +32,9 @@ const PRICES = { ...Object.fromEntries(CATALOG.map((book) => [book.slug, book.pr
 const TITLES = { ...Object.fromEntries(CATALOG.map((book) => [book.slug, book.title])), [BUNDLE.slug]: BUNDLE.title };
 
 const secret = () => process.env.STORE_SECRET || "";
+// مفتاح المراجع: قدرة ضيقة ومنفصلة. تدوير هذا المتغيّر أو إفراغه يقطع وصول
+// المراجع وحده، ولا يمسّ STORE_SECRET ولا الملفات المرفوعة.
+const reviewKey = () => process.env.STORE_REVIEW_KEY || "";
 const localDir = () => process.env.STORE_LOCAL_DIR || "";
 
 // ---------------------------------------------------------------- التوقيع
@@ -79,6 +82,14 @@ const storageConfigured = () => Boolean(localDir() || process.env.BLOB_READ_WRIT
 // مغلقة افتراضيًا، ولا يفتحها إلا STORE_SALES=on صريحًا في بيئة الخادم. وهي تمنع
 // استلام الإيصال أصلًا، فلا يُسجَّل طلب ولا يُصدر رابط.
 const salesOpen = () => process.env.STORE_SALES === "on";
+
+// مقارنة ثابتة الزمن بين مفتاح مُرسل ومفتاح مخزّن.
+const keyMatches = (given, expected) => {
+  if (!expected) return false;
+  const a = Buffer.from(String(given || ""));
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
 
 // إيصال التحويل صورة فيها اسم المشتري ورقمه ومبلغه، وكتاب مدفوع لا يجوز أن
 // يُقرأ رابطه. كلاهما يُخزَّن مشفّرًا بمفتاح من STORE_SECRET، ويُفكّ على الخادم
@@ -225,6 +236,24 @@ const storage = {
       }
     }
     return out;
+  },
+
+  async removeFile(name) {
+    if (localDir()) {
+      try {
+        await fsp.rm(path.join(localDir(), name), { force: true });
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+    try {
+      const { del } = await blobSdk();
+      await del(name, { token: process.env.BLOB_READ_WRITE_TOKEN });
+      return true;
+    } catch (error) {
+      return false;
+    }
   },
 
   async readFile(pathname) {
@@ -631,6 +660,189 @@ const listOrders = async (req, res) => {
   res.status(200).json({ ok: true, count: orders.length, orders });
 };
 
+// ---------------------------------------------------------------- المراجع
+
+// كل ما يفعله المراجع: يقرأ الطلبات، يرى الإيصال، ويصدر طلبًا واحدًا. لا رفع
+// كتب، ولا إلغاء، ولا وصول إلى مفتاح الإدارة، ولا أرقام محافظ.
+const reviewGuard = (req, res) => {
+  if (!reviewKey()) {
+    res.status(503).json({ ok: false, error: "review_off", message: "المراجعة غير مفعّلة بعد." });
+    return false;
+  }
+  const body = readBody(req);
+  if (!keyMatches(body.key, reviewKey())) {
+    res.status(401).json({ ok: false, error: "key", message: "مفتاح المراجع غير صحيح." });
+    return false;
+  }
+  return true;
+};
+
+const reviewOrders = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!reviewGuard(req, res)) return;
+  if (!storageConfigured()) {
+    res.status(503).json({ ok: false, error: "storage_off", message: "لا طلبات بعد." });
+    return;
+  }
+  const records = await storage.listJson("store/orders/", 100);
+  const orders = records
+    .filter((record) => record && record.code)
+    .sort((left, right) => String(right.at || "").localeCompare(String(left.at || "")))
+    .slice(0, 60)
+    // بلا رقم هاتف وبلا مبالغ داخلية: ما يحتاجه المراجع فقط.
+    .map((record) => ({
+      code: record.code,
+      book: record.book || "",
+      title: TITLES[record.book] || record.book || "",
+      amount: record.amount || 0,
+      name: record.name || "",
+      status: record.status || "",
+      at: record.at || "",
+      hasReceipt: Boolean(record.receiptPath || record.receiptUrl),
+      demo: Boolean(record.demo),
+    }));
+  res.setHeader("cache-control", "no-store");
+  res.status(200).json({ ok: true, count: orders.length, orders });
+};
+
+const reviewReceipt = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!reviewGuard(req, res)) return;
+  if (!storageConfigured()) {
+    res.status(503).json({ ok: false, error: "storage_off", message: "لا إيصالات بعد." });
+    return;
+  }
+  const body = readBody(req);
+  const code = clean(body.code, 12).toUpperCase();
+  const record = await storage.getJson(orderName(code));
+  if (!record || !record.receiptPath) {
+    res.status(404).json({ ok: false, error: "missing", message: "لا يوجد إيصال بهذا الكود." });
+    return;
+  }
+  const bytes = await storage.readFile(record.receiptPath);
+  if (!bytes) {
+    res.status(503).json({ ok: false, error: "unreadable", message: "تعذّر قراءة الملف من التخزين." });
+    return;
+  }
+  res.setHeader("content-type", record.receiptType || "application/octet-stream");
+  res.setHeader("cache-control", "private, max-age=0, no-store");
+  res.status(200).send(bytes);
+};
+
+// إصدار طلب واحد: الكتاب يُقرأ من السجل، فلا يختار المراجع كتابًا بنفسه.
+const reviewRelease = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!reviewGuard(req, res)) return;
+  if (!storageConfigured() || !secret()) {
+    res.status(503).json({ ok: false, error: "not_configured", message: "التسليم غير مهيّأ." });
+    return;
+  }
+  const body = readBody(req);
+  const code = clean(body.code, 12).toUpperCase();
+  if (!codePattern.test(code)) {
+    res.status(400).json({ ok: false, error: "code", message: "كود الطلب غير صحيح." });
+    return;
+  }
+  const record = await storage.getJson(orderName(code));
+  if (!record) {
+    res.status(404).json({ ok: false, error: "unknown_code", message: "لا يوجد طلب بهذا الكود." });
+    return;
+  }
+  if (record.status === "revoked") {
+    res.status(403).json({ ok: false, error: "revoked", message: "هذا الطلب ملغى، لا يُصدر." });
+    return;
+  }
+  if (!PRICES[record.book]) {
+    res.status(400).json({ ok: false, error: "book", message: "كتاب الطلب غير معروف." });
+    return;
+  }
+  const expires = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 24 * 3600;
+  await storage.putJson(orderName(code), {
+    ...record,
+    status: "released",
+    releasedAt: new Date().toISOString(),
+    releasedBy: "reviewer",
+  });
+  res.setHeader("cache-control", "no-store");
+  res.status(200).json({
+    ok: true,
+    code,
+    url: `${SITE}/s/${sign({ b: record.book, n: code, l: record.name || "", e: expires })}`,
+    book: { slug: record.book, title: TITLES[record.book] },
+    expiresAt: new Date(expires * 1000).toISOString(),
+    days: TOKEN_DAYS,
+  });
+};
+
+// طلبات تجريبية: تُنشأ وتُمسح بمفتاح الإدارة وحده، وتُوسم demo فتُعرف في القائمة
+// وتُمسح كلها بعد العرض، فلا تبقى طلبية وهمية في القائمة الحقيقية.
+const DEMO_CODES = ["BYP-TEST1", "BYP-TEST2", "BYP-TEST3"];
+const demoOrders = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!secret() || !keyMatches(readBody(req).key, secret())) {
+    res.status(401).json({ ok: false, error: "key", message: "مفتاح الإدارة غير صحيح." });
+    return;
+  }
+  if (!storageConfigured()) {
+    res.status(503).json({ ok: false, error: "storage_off", message: "لا تخزين." });
+    return;
+  }
+  const mode = clean(readBody(req).mode, 10) || "create";
+  if (mode === "clear") {
+    let removed = 0;
+    for (const code of DEMO_CODES) {
+      const record = await storage.getJson(orderName(code));
+      if (record && record.receiptPath) await storage.removeFile(record.receiptPath);
+      if (record) {
+        await storage.removeFile(orderName(code));
+        removed += 1;
+      }
+    }
+    res.status(200).json({ ok: true, cleared: removed });
+    return;
+  }
+  // إيصال وهمي: صورة صغيرة مولّدة هنا، لا صورة شخص حقيقي.
+  const fake = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64"
+  );
+  const created = [];
+  const books = CATALOG.slice(0, 3).map((book) => book.slug);
+  for (let index = 0; index < DEMO_CODES.length; index += 1) {
+    const code = DEMO_CODES[index];
+    const book = books[index] || books[0];
+    const receiptFile = await storage.putFile(`store/receipts/${code}-demo.png`, fake, "image/png");
+    await storage.putJson(orderName(code), {
+      code,
+      book,
+      amount: PRICES[book],
+      name: `طلب تجريبي ${index + 1} — لا تحوّل`,
+      phone: "",
+      receiptPath: receiptFile.pathname,
+      receiptType: "image/png",
+      receiptBytes: fake.length,
+      verified: false,
+      demo: true,
+      status: "awaiting_review",
+      at: new Date().toISOString(),
+    });
+    created.push(code);
+  }
+  res.status(200).json({ ok: true, created });
+};
+
 // ------------------------------------------------------------ رفع الكتب
 
 // يُستخدم مرة عند التجهيز: يرفع ملفات EPUB إلى Blob، فيعمل التسليم بلا قرص ولا
@@ -882,6 +1094,10 @@ export default async function handler(req, res) {
     if (action === "seed") return await seedBook(req, res);
     if (action === "receipt") return await showReceipt(req, res);
     if (action === "orders") return await listOrders(req, res);
+    if (action === "review-orders") return await reviewOrders(req, res);
+    if (action === "review-receipt") return await reviewReceipt(req, res);
+    if (action === "review-release") return await reviewRelease(req, res);
+    if (action === "demo-orders") return await demoOrders(req, res);
     if (action === "file") return await sendFile(req, res);
     if (action === "state") {
       res.setHeader("cache-control", "no-store");

@@ -1294,3 +1294,11 @@
   font-size: 0.85rem;
   min-height: 0;
 }
+
+.st-orders__demo {
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}

@@ -15,7 +15,7 @@ import PlaygroundPage from './compontants/playground.jsx';
 import SearchPage from './compontants/search.jsx';
 import TabBar from './compontants/tabBar.jsx';
 import RouteProgress from './compontants/loading.jsx';
-import { StoreIndex, BookPage, ReleasePage, PicksIndex, PickPage } from './store/store.jsx';
+import { StoreIndex, BookPage, ReleasePage, ReviewPage, PicksIndex, PickPage } from './store/store.jsx';
 import CvEditor from './tools/cvEditor.jsx';
 import PortfolioEditor from './tools/portfolioEditor.jsx';
 import { CvView, PortfolioView } from './tools/publicView.jsx';
@@ -54,6 +54,7 @@ function App() {
         {/* المتجر: صفحة الإصدار قبل /store/:slug، وإلا أخذها المسار العام. */}
         <Route path='/store' element={<StoreIndex />} />
         <Route path='/store/release' element={<ReleasePage />} />
+        <Route path='/store/review' element={<ReviewPage />} />
         <Route path='/store/:slug' element={<BookPage />} />
         <Route path='/picks' element={<PicksIndex />} />
         <Route path='/picks/:slug' element={<PickPage />} />

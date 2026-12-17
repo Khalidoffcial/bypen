@@ -1468,4 +1468,188 @@ const PickPage = () => {
   );
 };
 
-export { StoreIndex, BookPage, ReleasePage, PicksIndex, PickPage };
+
+// ------------------------------------------------------- صفحة المراجع
+
+// سطح ضيق لمن يراجع الطلبات: يقرأ القائمة، يرى الإيصال، ويصدر طلبًا واحدًا.
+// لا مفتاح إدارة هنا ولا خانات له: مفتاح المراجع لا يرفع كتبًا ولا يلغي روابط،
+// وتدويره في بيئة الخادم يقطع هذا الوصول وحده.
+const ReviewPage = () => {
+  const [key, setKey] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState({ code: "", url: "" });
+  const [released, setReleased] = useState(null);
+
+  const post = async (action, body) => {
+    const response = await fetch(`/api/store?a=${action}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ key, ...body }),
+    });
+    const data = await response.json().catch(() => ({}));
+    return { ok: response.ok && data.ok, data };
+  };
+
+  const load = async (event) => {
+    if (event) event.preventDefault();
+    setNote("");
+    setReleased(null);
+    setBusy(true);
+    try {
+      const { ok, data } = await post("review-orders", {});
+      if (!ok) {
+        setNote(data.message || "تعذّر جلب الطلبات.");
+        setOrders([]);
+      } else {
+        const rows = data.orders || [];
+        setOrders(rows);
+        const pending = rows.filter((row) => row.status === "awaiting_review").length;
+        setNote(rows.length ? `${rows.length} طلبًا، منها ${pending} بانتظار المراجعة.` : "لا توجد طلبات بعد.");
+      }
+    } catch (error) {
+      setNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const showReceipt = async (code) => {
+    setNote("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=review-receipt", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key, code }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setNote(data.message || "تعذّر عرض الإيصال.");
+      } else {
+        const blob = await response.blob();
+        setReceipt({ code, url: URL.createObjectURL(blob) });
+      }
+    } catch (error) {
+      setNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const release = async (code) => {
+    setNote("");
+    setBusy(true);
+    try {
+      const { ok, data } = await post("review-release", { code });
+      if (!ok) setNote(data.message || "تعذّر إصدار الطلب.");
+      else {
+        setReleased(data);
+        await load();
+      }
+    } catch (error) {
+      setNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Helmet>
+        <title>{`مراجعة الطلبات | ${SITE_NAME}`}</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+      <main className="st-wrap st-release">
+        <h1 className="st-release__title">مراجعة الطلبات</h1>
+        <p className="st-release__lead">
+          تُقرأ الطلبات هنا، ويُرى الإيصال، ويُصدَر الطلب بعد التأكد من التحويل. هذه الصفحة لا ترفع
+          كتبًا ولا تلغي روابط: لذلك لها مفتاحها الخاص.
+        </p>
+
+        <form className="st-form st-form--release" onSubmit={load} noValidate>
+          <label className="st-field">
+            <span>مفتاح المراجع</span>
+            <input
+              type="password"
+              value={key}
+              dir="ltr"
+              autoComplete="off"
+              onChange={(event) => setKey(event.target.value)}
+            />
+          </label>
+          <button className="st-btn st-btn--big" type="submit" disabled={busy}>
+            {busy ? "جارٍ الجلب…" : "اعرض الطلبات"}
+          </button>
+          {note ? <p className="st-form__note">{note}</p> : null}
+        </form>
+
+        {orders.length ? (
+          <ul className="st-orders">
+            {orders.map((order) => (
+              <li className="st-orders__row" key={order.code}>
+                <div className="st-orders__head">
+                  <strong dir="ltr">{order.code}</strong>
+                  <span>{order.title || order.book}</span>
+                  <span>{money(order.amount)}</span>
+                  {order.demo ? <span className="st-orders__demo">تجريبي</span> : null}
+                </div>
+                <p className="st-orders__meta">
+                  {order.name ? `${order.name} · ` : ""}
+                  {order.status === "awaiting_review"
+                    ? "بانتظار المراجعة"
+                    : order.status === "released"
+                    ? "مُصدَر"
+                    : order.status === "revoked"
+                    ? "ملغى"
+                    : order.status === "created"
+                    ? "طلب جديد بلا إيصال"
+                    : order.status || "—"}
+                  {order.at ? ` · ${order.at.slice(0, 16).replace("T", " ")}` : ""}
+                </p>
+                <div className="st-orders__actions">
+                  {order.hasReceipt ? (
+                    <button className="st-btn st-btn--ghost st-btn--mini" type="button" onClick={() => showReceipt(order.code)} disabled={busy}>
+                      الإيصال
+                    </button>
+                  ) : null}
+                  <button
+                    className="st-btn st-btn--ghost st-btn--mini"
+                    type="button"
+                    onClick={() => release(order.code)}
+                    disabled={busy || order.status === "revoked"}
+                  >
+                    أرسل الكتاب
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {receipt.url ? (
+          <div className="st-release__result">
+            <p className="st-pay__label">إيصال {receipt.code}</p>
+            <img className="st-release__receipt" src={receipt.url} alt="إيصال التحويل" />
+          </div>
+        ) : null}
+
+        {released ? (
+          <div className="st-release__result">
+            <p className="st-pay__label">رابط {released.book.title}</p>
+            <p className="st-release__url" dir="ltr">
+              {released.url}
+            </p>
+            <div className="st-release__actions">
+              <Copy text={released.url} label="انسخ الرابط" />
+            </div>
+          </div>
+        ) : null}
+      </main>
+      <Footer />
+    </>
+  );
+};
+
+export { StoreIndex, BookPage, ReleasePage, ReviewPage, PicksIndex, PickPage };
