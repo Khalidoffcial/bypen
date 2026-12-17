@@ -22,6 +22,9 @@ const money = (value) => `${value} ج.م`;
 // صيغة العدد بالعربية: ثلاثة إلى عشرة جمع، وأحد عشر فأكثر مفرد منصوب. تُستخدم في
 // كل نص فيه عدد كتب، فلا يصير "سبعة" كذبًا حين يُضاف كتاب.
 const count = (value) => (value >= 3 && value <= 10 ? `${value} كتب` : `${value} كتابًا`);
+// الصفة تتبع المعدود: "كتب عربية" أو "كتابًا عربيًا".
+const booksPhrase = (value) =>
+  value >= 3 && value <= 10 ? `${value} كتب عربية` : `${value} كتابًا عربيًا`;
 // كتاب أُضيف للتوّ لا توجد له حقائق مستخرجة بعد، فلا يجوز أن يُسقط الصفحة كلها.
 const words = (value) => (value ? `نحو ${value.toLocaleString("en-US")} كلمة` : "");
 
@@ -114,7 +117,7 @@ const StoreIndex = () => {
       <main className="st-wrap">
         <header className="st-hero">
           <p className="st-hero__eyebrow">المتجر</p>
-          <h1 className="st-hero__title">{count(BOOKS.length)} عربية، مكتوبة كاملة، وسعرها أقل من وجبة</h1>
+          <h1 className="st-hero__title">{booksPhrase(BOOKS.length)}، مكتوبة كاملة، وسعرها أقل من وجبة</h1>
           <p className="st-hero__sub">
             كل كتاب ملف EPUB واحد يعمل على الهاتف والحاسوب وقارئ الكتب، بلا تطبيق ولا اشتراك ولا
             حساب. تقرأ فصلًا كاملًا من أي كتاب قبل أن تدفع شيئًا.

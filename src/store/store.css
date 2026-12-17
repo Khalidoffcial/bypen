@@ -1237,3 +1237,8 @@
 .st-book__was {
   white-space: nowrap;
 }
+
+.st-book__buy .st-book__was {
+  margin-inline-end: 6px;
+  margin-inline-start: 2px;
+}
