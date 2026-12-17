@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import Top from "./top.jsx";
+import Footer from "./footer.jsx";
 import Sidebar from "./sidebar.jsx";
 import ArticleDAO from "./Dao.js";
-import PropellerAd from "./adsense.jsx";
 import QuoteSlider from "./wise.jsx";
 import { on, off } from "./eventBus";
 import {
@@ -169,7 +170,14 @@ const ArticleBox = () => {
 
   return (
     <>
-      <PropellerAd />
+      <Helmet>
+        <title>{`${heading} | ByPen`}</title>
+        <meta name="description" content={`${heading} — ${t(lang, "count", visible.length)}`} />
+        <link rel="canonical" href={`https://bypen.vercel.app${location.pathname}${location.search}`} />
+        <meta property="og:title" content={`${heading} | ByPen`} />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content={`https://bypen.vercel.app${location.pathname}`} />
+      </Helmet>
       <Top />
       {isHome ? (
         <div className="hero-wrap">
@@ -225,6 +233,7 @@ const ArticleBox = () => {
           )}
         </main>
       </div>
+      <Footer />
     </>
   );
 };

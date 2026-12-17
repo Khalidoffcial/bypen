@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Top from "./top";
+import Footer from "./footer.jsx";
 import SocialShare from "./SocialShare.jsx";
 import ArticleDAO from "./Dao.js";
 import { categoriesFor } from "./categories.js";
@@ -218,6 +219,7 @@ const Articlereading = () => {
           </>
         )}
       </main>
+      <Footer />
     </>
   );
 };

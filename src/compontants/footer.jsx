@@ -1,0 +1,127 @@
+import React, { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { SECTIONS, sectionLabel } from "./categories.js";
+import { usePrefs } from "./prefs.jsx";
+import { t } from "./strings.js";
+
+// وجهتا الدعم. الأرقام محفوظة مجزأة ومبعثرة في الحزمة، ولا تُركب
+// إلا بعد أن يضغط الزائر "إظهار الرقم"، حتى لا تُجمع آلياً من الصفحة.
+const SUPPORT = [
+  { key: "instapay", chunks: ["7014", "464", "101", "+20"], order: [3, 2, 1, 0], gap: " " },
+  { key: "vodafone", chunks: ["8597", "772", "0102"], order: [2, 1, 0], gap: " " },
+];
+
+const assemble = (item) => item.order.map((index) => item.chunks[index]).join(item.gap);
+
+const Footer = () => {
+  const { lang } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState("");
+  const [revealed, setRevealed] = useState({});
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!copied) return undefined;
+    const timer = setTimeout(() => setCopied(""), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const reveal = (item) => setRevealed((current) => ({ ...current, [item.key]: true }));
+
+  const copy = async (item) => {
+    try {
+      await navigator.clipboard.writeText(assemble(item));
+      setCopied(item.key);
+    } catch (error) {
+      setCopied("");
+    }
+  };
+
+  return (
+    <footer className="site-footer">
+      <div className="site-footer__inner">
+        <div className="site-footer__brand">
+          <span className="brand__mark" aria-hidden="true" />
+          <span className="brand__name">bypen</span>
+        </div>
+
+        <nav className="site-footer__links" aria-label={t(lang, "sections")}>
+          {SECTIONS.map((section) => (
+            <Link key={section.key} to={section.path}>
+              {sectionLabel(section.key, lang)}
+            </Link>
+          ))}
+        </nav>
+
+        <button type="button" className="site-footer__donate" onClick={() => setOpen(true)}>
+          {t(lang, "donate")}
+        </button>
+      </div>
+
+      {open ? (
+        <div className="support" role="dialog" aria-modal="true" aria-label={t(lang, "donateTitle")}>
+          <button
+            type="button"
+            className="support__backdrop"
+            aria-label={t(lang, "close")}
+            onClick={() => setOpen(false)}
+          />
+          <div className="support__panel">
+            <div className="support__head">
+              <h2 className="support__title">{t(lang, "donateTitle")}</h2>
+              <button type="button" className="support__close" onClick={() => setOpen(false)} aria-label={t(lang, "close")}>
+                ×
+              </button>
+            </div>
+            <p className="support__note">{t(lang, "donateNote")}</p>
+
+            <ul className="support__list">
+              {SUPPORT.map((item) => (
+                <li key={item.key} className="support__row">
+                  <div className="support__label">
+                    <span>{t(lang, item.key)}</span>
+                    {revealed[item.key] ? (
+                      <span className="support__value" dir="ltr">{assemble(item)}</span>
+                    ) : null}
+                  </div>
+                  {revealed[item.key] ? (
+                    <button
+                      type="button"
+                      className="support__copy"
+                      onClick={() => copy(item)}
+                    >
+                      {copied === item.key ? t(lang, "copied") : t(lang, "copy")}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="support__copy"
+                      onClick={() => reveal(item)}
+                      aria-label={`${t(lang, "reveal")} ${t(lang, item.key)}`}
+                    >
+                      {t(lang, "reveal")}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+    </footer>
+  );
+};
+
+export default Footer;

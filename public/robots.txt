@@ -1,3 +1,5 @@
-# https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /a/
+
+Sitemap: https://bypen.vercel.app/sitemap.xml

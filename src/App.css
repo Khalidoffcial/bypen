@@ -1402,3 +1402,27 @@ body {
   direction: rtl;
   text-align: start;
 }
+
+.site-footer { border-top: 1px solid var(--line); background: var(--surface); margin-top: 40px; }
+.site-footer__inner { max-width: 1240px; margin: 0 auto; padding: 22px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.site-footer__brand { display: flex; align-items: center; gap: 8px; }
+.site-footer__brand .brand__mark { width: 26px; height: 26px; border-radius: 8px; }
+.site-footer__brand .brand__name { font-size: 20px; }
+.site-footer__links { display: flex; gap: 16px; flex-wrap: wrap; }
+.site-footer__links a { color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.site-footer__links a:hover { color: var(--ink); }
+.site-footer__donate { padding: 8px 16px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-ink); font-size: 14px; font-weight: 700; text-decoration: none; }
+
+.support { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.support__backdrop { position: absolute; inset: 0; border: 0; background: rgba(16, 18, 22, 0.55); cursor: pointer; }
+.support__panel { position: relative; width: min(420px, 100%); padding: 22px 22px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.support__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.support__title { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.support__close { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--body); font-size: 18px; line-height: 1; cursor: pointer; }
+.support__note { margin: 10px 0 16px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.support__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.support__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.support__label { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--body); }
+.support__value { font-size: 16px; font-weight: 700; color: var(--ink); letter-spacing: 0.01em; }
+.support__copy { padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--brand-ink); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.support__copy:hover { background: var(--brand-soft); }
