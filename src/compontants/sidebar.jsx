@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { SECTIONS, sectionLabel } from "./categories.js";
+import { sectionLabel } from "./categories.js";
+import { useSectionCounts, visibleSections } from "./sectionCounts.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 
@@ -12,6 +13,7 @@ const Sidebar = ({ collection, categories = [], activeCategory = "", total = 0 }
   const pathname = location.pathname.toLowerCase();
   const basePath = `/${collection}`;
   const isHome = pathname === "/";
+  const sectionCounts = useSectionCounts();
 
   return (
     <aside className="side-nav" aria-label={t(lang, "sections")}>
@@ -21,7 +23,7 @@ const Sidebar = ({ collection, categories = [], activeCategory = "", total = 0 }
           <Link to="/" className={`side-nav__item${isHome ? " is-active" : ""}`}>
             <span className="side-nav__label">{t(lang, "home")}</span>
           </Link>
-          {SECTIONS.map((section) => (
+          {visibleSections(sectionCounts).map((section) => (
             <Link
               key={section.key}
               to={section.path}

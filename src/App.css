@@ -351,7 +351,7 @@ a {
   overflow: hidden;
   padding: 26px 30px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #111827 0%, #1e3a8a 55%, #2563eb 100%);
+  background: #1b2a44;
   color: #fff;
 }
 
@@ -1251,7 +1251,7 @@ body {
 }
 
 .hero {
-  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  background: var(--hero-from);
 }
 
 .card,
