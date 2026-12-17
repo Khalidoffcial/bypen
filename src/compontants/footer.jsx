@@ -5,12 +5,17 @@ import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 
 // رابط إنستاباي الشخصي: يُرسله صاحب الموقع من تطبيق إنستاباي بصيغة
-// https://ipn.eg/S/<name>/instapay/... — ضعه هنا بين علامتي التنصيص ليظهر الزر.
-// لا يُعرض أي رقم هاتف لإنستاباي.
+// https://ipn.eg/S/<name>/instapay/...
+// ضعه هنا بين علامتي التنصيص، فيتحول صف إنستاباي من رقم يُكشف ويُنسخ إلى زر
+// يفتح الرابط. اتركه فارغًا ليبقى الرقم هو المعروض.
 export const INSTAPAY_URL = "";
 
-// فودافون كاش: الرقم محفوظ مجزأً في الحزمة ولا يُركب إلا بعد ضغط "إظهار الرقم".
-const SUPPORT = [{ key: "vodafone", chunks: ["8597", "772", "0102"], order: [2, 1, 0], gap: " " }];
+// أرقام الدعم: كل رقم محفوظ مجزأً في الحزمة ولا يُركب إلا بعد ضغط "إظهار الرقم".
+// إنستاباي: ‎+201014647014 — فودافون كاش: 01027728597
+const SUPPORT = [
+  { key: "instapay", chunks: ["7014", "464", "101", "+20"], order: [3, 2, 1, 0], gap: "" },
+  { key: "vodafone", chunks: ["8597", "772", "0102"], order: [2, 1, 0], gap: " " },
+];
 
 const assemble = (item) => item.order.map((index) => item.chunks[index]).join(item.gap);
 
@@ -90,49 +95,42 @@ const Footer = () => {
             <p className="support__note">{t(lang, "donateNote")}</p>
 
             <ul className="support__list">
-              {INSTAPAY_URL ? (
-                <li className="support__row">
-                  <div className="support__label">
-                    <span>{t(lang, "instapay")}</span>
-                  </div>
-                  <a
-                    className="support__copy support__link"
-                    href={INSTAPAY_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {t(lang, "openInstapay")}
-                  </a>
-                </li>
-              ) : null}
-              {SUPPORT.map((item) => (
-                <li key={item.key} className="support__row">
-                  <div className="support__label">
-                    <span>{t(lang, item.key)}</span>
-                    {revealed[item.key] ? (
-                      <span className="support__value" dir="ltr">{assemble(item)}</span>
-                    ) : null}
-                  </div>
-                  {revealed[item.key] ? (
-                    <button
-                      type="button"
-                      className="support__copy"
-                      onClick={() => copy(item)}
-                    >
-                      {copied === item.key ? t(lang, "copied") : t(lang, "copy")}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="support__copy"
-                      onClick={() => reveal(item)}
-                      aria-label={`${t(lang, "reveal")} ${t(lang, item.key)}`}
-                    >
-                      {t(lang, "reveal")}
-                    </button>
-                  )}
-                </li>
-              ))}
+              {SUPPORT.map((item) => {
+                const opensInstapay = item.key === "instapay" && Boolean(INSTAPAY_URL);
+                return (
+                  <li key={item.key} className="support__row">
+                    <div className="support__label">
+                      <span>{t(lang, item.key)}</span>
+                      {revealed[item.key] ? (
+                        <span className="support__value" dir="ltr">{assemble(item)}</span>
+                      ) : null}
+                    </div>
+                    {opensInstapay ? (
+                      <a
+                        className="support__copy support__link"
+                        href={INSTAPAY_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t(lang, "openInstapay")}
+                      </a>
+                    ) : revealed[item.key] ? (
+                      <button type="button" className="support__copy" onClick={() => copy(item)}>
+                        {copied === item.key ? t(lang, "copied") : t(lang, "copy")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="support__copy"
+                        onClick={() => reveal(item)}
+                        aria-label={`${t(lang, "reveal")} ${t(lang, item.key)}`}
+                      >
+                        {t(lang, "reveal")}
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

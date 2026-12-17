@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Top from "./top.jsx";
@@ -8,7 +8,9 @@ import ArticleDAO from "./Dao.js";
 import QuoteSlider from "./wise.jsx";
 import VerseOfDay from "./verseOfDay.jsx";
 import OnThisDay from "./onThisDay.jsx";
+import PoetryOfDay from "./poetryOfDay.jsx";
 import { CoursesTeaser } from "./courses.jsx";
+import Sponsored from "./sponsored.jsx";
 import { on, off } from "./eventBus";
 import {
   COLLECTION_SLUGS,
@@ -191,6 +193,7 @@ const ArticleBox = () => {
         <div className="dayband">
           <div className="dayband__grid">
             <VerseOfDay />
+            <PoetryOfDay />
             <OnThisDay />
           </div>
           <CoursesTeaser />
@@ -231,7 +234,14 @@ const ArticleBox = () => {
               ))}
             </div>
           ) : visible.length ? (
-            <div className="cards">{visible.map((item) => renderCard(item))}</div>
+            <div className="cards">
+              {visible.map((item, index) => (
+                <Fragment key={item.id}>
+                  {renderCard(item)}
+                  {isHome && index === 2 ? <Sponsored slot="home" className="sponsored--card" /> : null}
+                </Fragment>
+              ))}
+            </div>
           ) : (
             <div className="empty">
               <p className="empty__title">{t(lang, "emptyTitle")}</p>

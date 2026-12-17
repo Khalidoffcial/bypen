@@ -4,6 +4,7 @@ import { Helmet } from "react-helmet-async";
 import Top from "./top";
 import Footer from "./footer.jsx";
 import SocialShare from "./SocialShare.jsx";
+import Sponsored from "./sponsored.jsx";
 import ArticleDAO from "./Dao.js";
 import { categoriesFor } from "./categories.js";
 import { usePrefs } from "./prefs.jsx";
@@ -204,6 +205,8 @@ const Articlereading = () => {
                 dangerouslySetInnerHTML={{ __html: bodyHtml }}
               />
             </article>
+
+            <Sponsored slot="article" className="sponsored--article" />
 
             <div className="article__actions">
               <SocialShare
