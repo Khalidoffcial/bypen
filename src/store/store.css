@@ -1206,3 +1206,30 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ------------------------------------------------------- استمارة الإيصال */
+
+.st-form--receipt {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.st-field input[type="file"] {
+  padding: 10px 12px;
+  background: var(--surface);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.st-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.st-form--revoke {
+  margin-top: 4px;
+  background: var(--surface-2);
+}

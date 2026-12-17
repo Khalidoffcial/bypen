@@ -5,7 +5,7 @@ import Top from "../compontants/top.jsx";
 import Footer from "../compontants/footer.jsx";
 import Blocks from "../compontants/lessonBlocks.jsx";
 import { SITE_NAME, absolute, breadcrumbList, ld } from "../seo.js";
-import { BOOKS, BUNDLE, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
+import { BOOKS, BUNDLE, BUNDLE_SAVING, SHELVES, WALLET, bySlug, shelfOf, totalPrice } from "./books.js";
 import { PICKS, amazonSearch } from "./picks.js";
 import "./store.css";
 
@@ -74,7 +74,7 @@ const BookCard = ({ book }) => (
 // ---------------------------------------------------------------- صفحة المتجر
 
 const StoreIndex = () => {
-  const saved = totalPrice - BUNDLE.price;
+  const saved = BUNDLE_SAVING;
   return (
     <>
       <Helmet>
@@ -179,13 +179,14 @@ const StoreIndex = () => {
               {WALLET.name}، وضع كود الطلب في الملاحظات إن كان تطبيقك يسمح بها.
             </li>
             <li>
-              <strong>أرسل صورة التحويل على واتساب</strong> بالزر الذي يظهر بعد الطلب. يراجعها إنسان،
-              ثم يصلك رابط تحميل خاص بك.
+              <strong>أرفق صورة التحويل في نفس الصفحة</strong>، فيُفتح التحميل في الحال بلا انتظار
+              أحد. احفظ الرابط.
             </li>
           </ol>
           <p className="st-honest">
-            بصراحة: التحويل على المحفظة لا يراه الموقع ولا يستطيع أن يتأكد منه آليًا، فالمراجعة
-            بشرية وقد تتأخر ساعات. كود الطلب هو ما يربط تحويلك بكتابك، فلا تحوّل بدونه.
+            بصراحة: التحويل على المحفظة لا يراه الموقع، ولا يستطيع أن يتأكد منه آليًا. التحميل
+            يُفتح بالإيصال، والإيصال ادّعاء لا تأكيد: يُراجَع بعد ذلك، وإن تبيّن أنه ليس تحويلًا
+            حقيقيًا يُلغى الرابط. هذا هو سبب السعر المنخفض، ولا أخفيه.
           </p>
         </section>
 
@@ -204,7 +205,7 @@ const StoreIndex = () => {
             },
             {
               q: "كم ينتظر رابط التحميل؟",
-              a: "يصلك الكتاب على واتساب بعد مراجعة التحويل: ملف EPUB أو رابط تحميل خاص بك. في الغالب خلال ساعات، وقد يكون أطول. الكود الذي يصلك في صفحة الطلب هو مرجعك إن احتجت أن تسأل.",
+              a: "لا تنتظر أحدًا: يُفتح التحميل بمجرد إرسال صورة التحويل في صفحة الطلب، والرابط صالح ٣٠ يومًا. الإيصال يُراجَع بعد ذلك لا قبله، فإن كان غير صحيح أُلغي الرابط.",
             },
             {
               q: "هل يمكنني استرجاع المال؟",
@@ -237,10 +238,21 @@ const StoreIndex = () => {
 
 // ------------------------------------------------------------- صندوق الشراء
 
+// قراءة الملف في المتصفح: الصورة تُرسل كـ data URL، والخادم يفكّها ويحفظها.
+const readFile = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("read_failed"));
+    reader.readAsDataURL(file);
+  });
+
 const OrderBox = ({ slug, title, price }) => {
   const [step, setStep] = useState("form");
   const [form, setForm] = useState({ name: "", phone: "", email: "" });
   const [order, setOrder] = useState(null);
+  const [receipt, setReceipt] = useState(null);
+  const [delivery, setDelivery] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -276,13 +288,102 @@ const OrderBox = ({ slug, title, price }) => {
     }
   };
 
+  // الإيصال ادّعاء لا تأكيد: يُخزَّن ويُفتح له التحميل، ويُسجَّل أنه غير مُتحقَّق
+  // منه. لا شيء هنا يقول إن المال وصل.
+  const claim = async (event) => {
+    event.preventDefault();
+    setError("");
+    if (!receipt) {
+      setError("أرفق صورة التحويل أولًا.");
+      return;
+    }
+    if (receipt.size > 3000000) {
+      setError("الملف أكبر من ٣ ميجابايت. صوّر الإيصال بدقة أقل، أو أرسله على واتساب.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await readFile(receipt);
+      const response = await fetch("/api/store?a=claim", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          code: order.code,
+          book: slug,
+          name: form.name,
+          phone: form.phone,
+          receipt: { type: receipt.type, data },
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) {
+        setError(result.message || "تعذّر استلام الإيصال. جرّب مرة أخرى، أو أرسله على واتساب.");
+      } else {
+        setDelivery(result);
+        setStep("done");
+      }
+    } catch (uploadError) {
+      setError("تعذّر رفع الملف. جرّب صورة أصغر، أو أرسله على واتساب.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (step === "done" && delivery) {
+    return (
+      <section className="st-order st-order--pay" id="buy" aria-labelledby="st-done-title">
+        <div className="st-order__head">
+          <p className="st-order__eyebrow">الخطوة الثالثة</p>
+          <h2 className="st-order__title" id="st-done-title">
+            تم استلام إيصالك، والتحميل مفتوح الآن
+          </h2>
+          <p className="st-order__sub">
+            {delivery.code} · الكتاب: {order.book.title}
+          </p>
+        </div>
+
+        <div className="st-pay">
+          <div className="st-pay__row st-pay__row--code">
+            <span className="st-pay__label">رابط التحميل (صالح {delivery.days} يومًا)</span>
+            <span className="st-pay__value st-pay__value--code" dir="ltr">
+              {delivery.url}
+            </span>
+            <Copy text={delivery.url} label="انسخ الرابط" />
+          </div>
+        </div>
+
+        <a className="st-btn st-btn--big" href={delivery.url}>
+          حمّل الملف الآن
+        </a>
+
+        <p className="st-honest st-honest--tight">
+          الرابط فُتح لأنك أرسلت إيصالًا، لا لأن الموقع رأى المال. الإيصال ادّعاء يُراجَع
+          لاحقًا: إن تبيّن أنه ليس تحويلًا حقيقيًا، يُلغى الرابط ويتوقف عن العمل. احفظ الرابط،
+          فهو نسختك.
+        </p>
+
+        <div className="st-order__keep">
+          <p>
+            مشكلة في الملف أو في الرابط؟ أرسل الكود <strong dir="ltr">{delivery.code}</strong> على
+            واتساب، ويُرسَل لك الملف مباشرة.
+          </p>
+        </div>
+
+        <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
+          راسلنا على واتساب
+        </a>
+      </section>
+    );
+  }
+
   if (step === "pay" && order) {
+    const uploadOpen = order.receipt;
     return (
       <section className="st-order st-order--pay" id="buy" aria-labelledby="st-pay-title">
         <div className="st-order__head">
           <p className="st-order__eyebrow">الخطوة الثانية</p>
           <h2 className="st-order__title" id="st-pay-title">
-            حوّل {money(order.amount)} ثم أرسل صورة التحويل
+            حوّل {money(order.amount)} ثم أرفق صورة التحويل
           </h2>
           <p className="st-order__sub">
             الكتاب: {order.book.title} · الاسم: {form.name}
@@ -319,15 +420,50 @@ const OrderBox = ({ slug, title, price }) => {
           الكود هو الشيء الوحيد الذي يربط تحويلك بالكتاب.
         </p>
 
-        <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
-          أرسل صورة التحويل على واتساب
-        </a>
+        {uploadOpen ? (
+          <form className="st-form st-form--receipt" onSubmit={claim} noValidate>
+            <label className="st-field">
+              <span>صورة التحويل</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={(event) => {
+                  setError("");
+                  setReceipt(event.target.files && event.target.files[0] ? event.target.files[0] : null);
+                }}
+              />
+            </label>
+            {receipt ? (
+              <p className="st-form__note">
+                {receipt.name} · {Math.round(receipt.size / 1024)} كيلوبايت
+              </p>
+            ) : null}
+            {error ? <p className="st-error">{error}</p> : null}
+            <button className="st-btn st-btn--big st-btn--full" type="submit" disabled={busy}>
+              {busy ? "جارٍ الرفع…" : "أرسل الإيصال وافتح التحميل"}
+            </button>
+            <p className="st-form__note">
+              يُفتح التحميل بمجرد وصول الإيصال. الإيصال ادّعاء لا تأكيد: يُراجَع لاحقًا، وإن تبيّن
+              أنه ليس تحويلًا حقيقيًا يُلغى الرابط. هذا ما بُني عليه السعر المنخفض.
+            </p>
+          </form>
+        ) : (
+          <div className="st-fallback">
+            <p className="st-honest st-honest--tight">
+              استلام الإيصال على الموقع غير مفعّل بعد. أرسل صورة التحويل على واتساب بالزر أدناه،
+              ويصلك الكتاب مباشرة. لا يوجد هنا زر يعِد بشيء لا يعمل.
+            </p>
+            <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
+              أرسل صورة التحويل على واتساب
+            </a>
+          </div>
+        )}
 
-        <p className="st-honest st-honest--tight">
-          هذا الزر يفتح واتساب برسالة فيها الكود والكتاب والمبلغ. أرفق صورة التحويل في نفس
-          المحادثة. يراجعها إنسان، ثم يصلك الكتاب على واتساب: ملف EPUB أو رابط تحميل خاص بك.
-          لا يوجد تحقق آلي من التحويل، ولا تدّعي هذه الصفحة عكسه.
-        </p>
+        {uploadOpen && error ? (
+          <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
+            أو أرسل الإيصال على واتساب
+          </a>
+        ) : null}
 
         <div className="st-order__keep">
           <p>
@@ -391,7 +527,8 @@ const OrderBox = ({ slug, title, price }) => {
           {busy ? "جارٍ إنشاء الطلب…" : `أنشئ الطلب · ${money(price)}`}
         </button>
         <p className="st-form__note">
-          الرقم يُستخدم لمرة واحدة: لمراجعة التحويل وإرسال رابط التحميل. لا حساب، ولا بريد تسويقي.
+          الرقم يُستخدم لمرة واحدة: للتحقق إن احتجت، وإرسال الملف إن تعطّل الرابط. لا حساب، ولا
+          بريد تسويقي.
         </p>
       </form>
     </section>
@@ -488,12 +625,12 @@ const BookPage = () => {
               <h1 className="st-book__title">{book.title}</h1>
               <p className="st-book__sub">{book.subtitle}</p>
               <ul className="st-meta">
-                <li>{book.chapters} قسمًا</li>
-                <li>{words(book.words)}</li>
+                {book.chapters ? <li>{book.chapters} قسمًا</li> : null}
+                {book.words ? <li>{words(book.words)}</li> : null}
                 <li>EPUB بلا DRM</li>
                 <li>لغة عربية</li>
               </ul>
-              <p className="st-book__blurb">{book.blurb}</p>
+              <p className="st-book__blurb">{book.blurb || book.subtitle}</p>
               <ul className="st-bullets">
                 {book.bullets.map((bullet) => (
                   <li key={bullet}>{bullet}</li>
@@ -516,13 +653,20 @@ const BookPage = () => {
               <h2 className="st-panel__title" id="st-toc">
                 الفهرس
               </h2>
-              <ol className="st-toc">
-                {book.toc.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ol>
+              {book.toc && book.toc.length ? (
+                <ol className="st-toc">
+                  {book.toc.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="st-form__note">
+                  الفهرس الكامل داخل الملف. هذا الكتاب نُشر للتوّ، وفصله للمعاينة قيد الإضافة.
+                </p>
+              )}
             </section>
 
+            {book.sample && book.sample.blocks ? (
             <section className="st-panel st-panel--sample" aria-labelledby="st-sample">
               <div className="st-sample__head">
                 <h2 className="st-panel__title" id="st-sample">
@@ -541,6 +685,7 @@ const BookPage = () => {
                 </BuyLink>
               </div>
             </section>
+            ) : null}
           </div>
 
           <OrderBox slug={book.slug} title={`اطلب: ${book.title}`} price={book.price} />
@@ -622,6 +767,8 @@ const ReleasePage = () => {
   const [error, setError] = useState("");
   const [state, setState] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [revokeForm, setRevokeForm] = useState({ code: "" });
+  const [revokeNote, setRevokeNote] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -654,6 +801,25 @@ const ReleasePage = () => {
       else setResult(data);
     } catch (fetchError) {
       setError("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const revoke = async (event) => {
+    event.preventDefault();
+    setRevokeNote("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/store?a=revoke", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: form.key, code: revokeForm.code }),
+      });
+      const data = await response.json();
+      setRevokeNote(data.ok ? `أُلغي الرابط: ${data.code}` : data.message || "تعذّر الإلغاء.");
+    } catch (error) {
+      setRevokeNote("تعذّر الوصول إلى الخادم.");
     } finally {
       setBusy(false);
     }
@@ -720,6 +886,26 @@ const ReleasePage = () => {
           <button className="st-btn st-btn--big" type="submit" disabled={busy}>
             {busy ? "جارٍ الإصدار…" : "أصدر رابط التحميل"}
           </button>
+        </form>
+
+        <form className="st-form st-form--release st-form--revoke" onSubmit={revoke} noValidate>
+          <p className="st-form__note">
+            إلغاء رابط أُصدر بإيصال: يُقرأ عند كل تنزيل، فيتوقف الرابط عن العمل في الحال.
+          </p>
+          <label className="st-field">
+            <span>كود الطلب</span>
+            <input
+              type="text"
+              dir="ltr"
+              value={revokeForm.code}
+              placeholder="BYP-XXXXX"
+              onChange={(event) => setRevokeForm({ ...revokeForm, code: event.target.value.toUpperCase() })}
+            />
+          </label>
+          <button className="st-btn st-btn--ghost" type="submit" disabled={busy}>
+            ألغِ الرابط
+          </button>
+          {revokeNote ? <p className="st-form__note">{revokeNote}</p> : null}
         </form>
 
         {result ? (

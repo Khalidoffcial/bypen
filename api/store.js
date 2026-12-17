@@ -1,51 +1,44 @@
-// نقاط نهاية المتجر: إنشاء طلب، وإصدار رابط تحميل بعد تأكيد التحويل، وتسليم الملف.
+// نقاط نهاية المتجر: إنشاء طلب، واستلام إيصال تحويل، وتسليم الملف، وإصدار رابط
+// بعد مراجعة بشرية.
 //
-// الحدّ الذي يحدد التصميم كله: لا شيء هنا يرى محفظة فودافون كاش. تحويل المحفظة
-// لا يُؤكَّد من خادم، فلا يوجد في هذا الملف سطر يزعم أنه تحقق من دفع. الذي يحدث:
-// الطلب يُنشأ بكود مرجعي، والمال يصل إلى المحفظة، وإنسان يرى التحويل في المحفظة
-// ثم يفتح /store/release ويصدر رابطًا موقّعًا. التسليم نفسه حقيقي ومقيّد: الملف
-// لا يُسلَّم إلا برابط موقّع لم ينتهِ.
+// الحدّ الذي يحدد التصميم كله: لا شيء هنا يرى محفظة فودافون كاش، فلا سطر في هذا
+// الملف يقول إن دفعًا تُحقّق منه. الإيصال ادّعاء يُخزَّن ويُفتح له التحميل، ويُسجَّل
+// صراحة أنه غير مُتحقَّق منه. المراجعة البشرية تبقى في /store/release، وتستطيع
+// إلغاء أي رابط أُصدر، لأن كل تنزيل يقرأ حالة الطلب أولًا.
+//
+// التخزين هو Vercel Blob (لا قاعدة بيانات: كتابة Firebase مقفلة). بلا توكن
+// يعمل الإنشاء والمراجعة اليدوية، ويقول الموقع للقارئ الحقيقة بدل زر ميت.
 import crypto from "node:crypto";
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
+import { CATALOG, BUNDLE, WALLET } from "../src/store/catalog.js";
 
-// الأسعار هنا هي المرجع الذي يُحاسب عليه الخادم، ويجب أن تطابق src/store/books.js.
-// الواجهة ترسل المبلغ الذي عرضته، ويُرفض الطلب إن اختلف الاثنان، فلا يدفع أحد
-// مبلغًا غير الذي رآه.
-const PRICES = {
-  programming: 199,
-  ai: 149,
-  networking: 149,
-  interview: 149,
-  cv: 99,
-  "first-90-days": 129,
-  salary: 129,
-  bundle: 599,
-};
-
-const TITLES = {
-  programming: "البرمجة من الصفر",
-  ai: "الذكاء الاصطناعي بالعربية",
-  networking: "أساسيات الشبكات بالعربية",
-  interview: "مقابلة العمل",
-  cv: "السيرة الذاتية التي تفتح المقابلة",
-  "first-90-days": "أول تسعين يومًا",
-  salary: "التفاوض على الراتب",
-  bundle: "الحزمة الكاملة: سبعة كتب",
-};
-
-const WALLET = { number: "01027728597", name: "خالد عبد الحميد", rail: "فودافون كاش" };
 const SITE = "https://bypen.vercel.app";
 const TOKEN_DAYS = 30;
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+const MAX_RECEIPT_BYTES = 3_000_000;
+const RECEIPT_TYPES = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "application/pdf": "pdf",
+};
+
+// الأسعار والعناوين من السجل نفسه الذي تقرأه الصفحة، فلا يمكن أن يُعرض سعر
+// ويُحاسب عليه آخر.
+const PRICES = { ...Object.fromEntries(CATALOG.map((book) => [book.slug, book.price])), [BUNDLE.slug]: BUNDLE.price };
+const TITLES = { ...Object.fromEntries(CATALOG.map((book) => [book.slug, book.title])), [BUNDLE.slug]: BUNDLE.title };
 
 const secret = () => process.env.STORE_SECRET || "";
+const localDir = () => process.env.STORE_LOCAL_DIR || "";
+
+// ---------------------------------------------------------------- التوقيع
 
 const sign = (payload) => {
-  const key = secret();
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const mac = crypto.createHmac("sha256", key).update(body).digest("base64url");
+  const mac = crypto.createHmac("sha256", secret()).update(body).digest("base64url");
   return `${body}.${mac}`;
 };
 
@@ -68,6 +61,79 @@ const verify = (token) => {
   return payload;
 };
 
+// ---------------------------------------------------------------- التخزين
+
+const blobSdk = async () => {
+  try {
+    return await import("@vercel/blob");
+  } catch (error) {
+    const failure = new Error("blob_sdk_missing");
+    failure.code = "blob_sdk_missing";
+    throw failure;
+  }
+};
+
+const storageConfigured = () => Boolean(localDir() || process.env.BLOB_READ_WRITE_TOKEN);
+
+const storage = {
+  async putJson(name, value) {
+    const body = Buffer.from(JSON.stringify(value), "utf8");
+    if (localDir()) {
+      const target = path.join(localDir(), name);
+      await fsp.mkdir(path.dirname(target), { recursive: true });
+      await fsp.writeFile(target, body);
+      return name;
+    }
+    const { put } = await blobSdk();
+    const result = await put(name, body, {
+      access: "public",
+      contentType: "application/json",
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+    return result.url;
+  },
+
+  async getJson(name) {
+    if (localDir()) {
+      try {
+        return JSON.parse(await fsp.readFile(path.join(localDir(), name), "utf8"));
+      } catch (error) {
+        return null;
+      }
+    }
+    // السجل مكتوب تحت اسم ثابت، فطلبه يحتاج معرفة رابطه: نستخدم list بالبادئة.
+    const { list } = await blobSdk();
+    const { blobs } = await list({ prefix: name, token: process.env.BLOB_READ_WRITE_TOKEN, limit: 10 });
+    const row = blobs.find((blob) => blob.pathname === name) || blobs[0];
+    if (!row) return null;
+    const response = await fetch(row.url, { cache: "no-store" });
+    if (!response.ok) return null;
+    return response.json();
+  },
+
+  async putFile(name, buffer, contentType) {
+    if (localDir()) {
+      const target = path.join(localDir(), name);
+      await fsp.mkdir(path.dirname(target), { recursive: true });
+      await fsp.writeFile(target, buffer);
+      return name;
+    }
+    const { put } = await blobSdk();
+    const result = await put(name, buffer, {
+      access: "public",
+      contentType,
+      addRandomSuffix: false,
+      allowOverwrite: false,
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+    return result.url;
+  },
+};
+
+// ---------------------------------------------------------------- أدوات
+
 const orderCode = () => {
   const bytes = crypto.randomBytes(5);
   let out = "";
@@ -88,10 +154,9 @@ const readBody = (req) => {
 };
 
 const clean = (value, max) => String(value || "").trim().slice(0, max);
-
 const phoneDigits = (value) => String(value || "").replace(/[^\d]/g, "");
+const codePattern = /^BYP-[2-9A-HJ-NP-Z]{5}$/;
 
-// رسالة واتساب جاهزة: الكود والمبلغ والكتاب في نص واحد، حتى يصل الطلب كاملًا.
 const waLink = (book, amount, code, name) => {
   const title = TITLES[book];
   const text = [
@@ -104,6 +169,10 @@ const waLink = (book, amount, code, name) => {
     .join("\n");
   return `https://wa.me/20${WALLET.number.replace(/^0/, "")}?text=${encodeURIComponent(text)}`;
 };
+
+const orderName = (code) => `store/orders/${code}.json`;
+
+// ---------------------------------------------------------------- الطلب
 
 const createOrder = (req, res) => {
   if (req.method !== "POST") {
@@ -148,8 +217,111 @@ const createOrder = (req, res) => {
     wallet: WALLET,
     at: new Date().toISOString(),
     wa: waLink(book, amount, code, name),
+    receipt: storageConfigured(),
   });
 };
+
+// ------------------------------------------------- استلام الإيصال والتحميل
+
+// يستقبل صورة التحويل، يحفظها مع الطلب، ويعيد رابط تحميل موقّعًا في الحال.
+// الإيصال ادّعاء: يُخزَّن ليُراجَع، ولا يعني أن المال وصل. هذا مكتوب في الرد
+// نفسه (verified:false) وفي الصفحة، ويُقرأ عند كل تنزيل.
+const claimOrder = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!storageConfigured()) {
+    res.status(503).json({
+      ok: false,
+      error: "storage_off",
+      message: "استلام الإيصال على الموقع غير مفعّل بعد. أرسله على واتساب ويصلك الكتاب.",
+    });
+    return;
+  }
+  const body = readBody(req);
+  const code = clean(body.code, 12).toUpperCase();
+  const book = clean(body.book, 40);
+  if (!codePattern.test(code)) {
+    res.status(400).json({ ok: false, error: "code", message: "الكود غير صحيح. انسخه من صفحة الطلب." });
+    return;
+  }
+  if (!PRICES[book]) {
+    res.status(400).json({ ok: false, error: "book", message: "كتاب غير معروف." });
+    return;
+  }
+  const receipt = body.receipt && typeof body.receipt === "object" ? body.receipt : null;
+  const type = receipt ? clean(receipt.type, 40).toLowerCase() : "";
+  const ext = RECEIPT_TYPES[type];
+  if (!receipt || !ext) {
+    res.status(400).json({ ok: false, error: "receipt", message: "أرفق صورة التحويل (JPG أو PNG) أو ملف PDF." });
+    return;
+  }
+  const base64 = String(receipt.data || "").replace(/^data:[^;]+;base64,/, "");
+  let buffer;
+  try {
+    buffer = Buffer.from(base64, "base64");
+  } catch (error) {
+    res.status(400).json({ ok: false, error: "receipt", message: "تعذّر قراءة الملف. جرّب صورة أصغر." });
+    return;
+  }
+  if (!buffer.length) {
+    res.status(400).json({ ok: false, error: "receipt", message: "الملف فارغ." });
+    return;
+  }
+  if (buffer.length > MAX_RECEIPT_BYTES) {
+    res.status(413).json({
+      ok: false,
+      error: "receipt_big",
+      message: "الملف أكبر من ٣ ميجابايت. صوّر الإيصال بدقة أقل أو أرسله على واتساب.",
+    });
+    return;
+  }
+
+  const existing = await storage.getJson(orderName(code));
+  if (existing && existing.receiptUrl) {
+    res.status(409).json({
+      ok: false,
+      error: "claimed",
+      message: "هذا الكود استُخدم لإيصال من قبل. إن كنت صاحب الطلب ولم يصلك الملف، أرسل الكود على واتساب.",
+    });
+    return;
+  }
+
+  // مسار الإيصال يحتوي جزءًا عشوائيًا: الصور شخصية، ولا تُترك باسم يمكن تخمينه.
+  const noise = crypto.randomBytes(6).toString("hex");
+  const receiptUrl = await storage.putFile(`store/receipts/${code}-${noise}.${ext}`, buffer, type);
+  const expires = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 24 * 3600;
+  const record = {
+    code,
+    book,
+    amount: PRICES[book],
+    name: clean(body.name, 80),
+    phone: phoneDigits(body.phone).slice(0, 15),
+    receiptUrl,
+    receiptType: type,
+    receiptBytes: buffer.length,
+    // أهم حقل في هذا السجل: الإيصال لم يُتحقّق منه. من يراجع لاحقًا يقرأ هذا.
+    verified: false,
+    status: "receipt_received",
+    at: new Date().toISOString(),
+    expiresAt: new Date(expires * 1000).toISOString(),
+  };
+  await storage.putJson(orderName(code), record);
+
+  res.setHeader("cache-control", "no-store");
+  res.status(200).json({
+    ok: true,
+    code,
+    url: `${SITE}/s/${sign({ b: book, n: code, l: clean(body.name, 40), e: expires })}`,
+    expiresAt: record.expiresAt,
+    days: TOKEN_DAYS,
+    verified: false,
+    note: "الرابط مفتوح الآن لأنك أرسلت إيصالًا. الإيصال لم يُتحقّق منه آليًا، ويُراجَع لاحقًا.",
+  });
+};
+
+// ---------------------------------------------------------------- المراجعة
 
 const createRelease = (req, res) => {
   if (req.method !== "POST") {
@@ -194,10 +366,43 @@ const createRelease = (req, res) => {
   });
 };
 
-// من أين تُقرأ ملفات الكتب. لا تُحفظ الملفات في هذا المستودع لأنه عام، وأي ملف
-// فيه يُصبح متاحًا للجميع، فيصير الدفع بلا معنى. BOOKS_DIR يشير إلى مجلد خاص
-// (قرص أو حزمة دالة تُضمَّن من مستودع خاص)، وإن لم يكن مضبوطًا يبقى التسليم
-// عبر واتساب كما تقول الصفحة، ولا يدّعي الموقع أنه سلّم شيئًا.
+// إلغاء رابط أُصدر بإيصال: يُقرأ عند كل تنزيل، فيصير الإلغاء حقيقيًا لا شكليًا.
+const revokeOrder = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!secret()) {
+    res.status(503).json({ ok: false, error: "not_configured", message: "المراجعة غير مهيّأة." });
+    return;
+  }
+  const body = readBody(req);
+  const key = String(body.key || "");
+  const a = Buffer.from(key);
+  const b = Buffer.from(secret());
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    res.status(401).json({ ok: false, error: "key", message: "المفتاح غير صحيح." });
+    return;
+  }
+  if (!storageConfigured()) {
+    res.status(503).json({ ok: false, error: "storage_off", message: "لا يوجد سجل طلبات لإلغائه." });
+    return;
+  }
+  const code = clean(body.code, 12).toUpperCase();
+  const record = await storage.getJson(orderName(code));
+  if (!record) {
+    res.status(404).json({ ok: false, error: "missing", message: "لا يوجد طلب بهذا الكود." });
+    return;
+  }
+  await storage.putJson(orderName(code), { ...record, status: clean(body.status, 20) || "revoked", revokedAt: new Date().toISOString() });
+  res.setHeader("cache-control", "no-store");
+  res.status(200).json({ ok: true, code, status: "revoked" });
+};
+
+// ---------------------------------------------------------------- التسليم
+
+// لا تُحفظ ملفات الكتب في هذا المستودع لأنه عام، وأي ملف فيه يُصبح متاحًا للجميع،
+// فيصير الدفع بلا معنى. BOOKS_DIR يشير إلى مجلد خاص.
 const bookDirs = () => {
   const dir = process.env.BOOKS_DIR || "";
   if (!dir) return [];
@@ -217,8 +422,6 @@ const readBook = (slug) => {
   return null;
 };
 
-// حزمة الكتب السبعة كملف ZIP واحد. تُبنى وقت الطلب من الملفات نفسها، بلا مكتبة
-// خارجية: الترويسات والجدول المركزي فقط، والضغط deflate القياسي.
 const CRC_TABLE = (() => {
   const table = new Int32Array(256);
   for (let n = 0; n < 256; n += 1) {
@@ -248,13 +451,10 @@ const makeZip = (entries) => {
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(0x0800, 6);
     local.writeUInt16LE(8, 8);
-    local.writeUInt16LE(0, 10);
-    local.writeUInt16LE(0, 12);
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(deflated.length, 18);
     local.writeUInt32LE(data.length, 22);
     local.writeUInt16LE(nameBuf.length, 26);
-    local.writeUInt16LE(0, 28);
     chunks.push(local, nameBuf, deflated);
 
     const head = Buffer.alloc(46);
@@ -269,7 +469,6 @@ const makeZip = (entries) => {
     head.writeUInt16LE(nameBuf.length, 28);
     head.writeUInt32LE(offset, 42);
     central.push(head, nameBuf);
-
     offset += local.length + nameBuf.length + deflated.length;
   });
   const centralBuf = Buffer.concat(central);
@@ -282,7 +481,7 @@ const makeZip = (entries) => {
   return Buffer.concat([...chunks, centralBuf, end]);
 };
 
-const sendFile = (req, res) => {
+const sendFile = async (req, res) => {
   const payload = verify(req.query && req.query.t);
   if (!payload) {
     res.status(403).json({
@@ -292,17 +491,26 @@ const sendFile = (req, res) => {
     });
     return;
   }
+  // رابط أُصدر بإيصال: يُقرأ سجله عند كل تنزيل، فالإلغاء يعمل فعلًا.
+  if (payload.n && storageConfigured()) {
+    const record = await storage.getJson(orderName(payload.n));
+    if (record && record.status && record.status !== "receipt_received") {
+      res.status(403).json({
+        ok: false,
+        error: "revoked",
+        message: "أُلغي هذا الرابط. أرسل كود طلبك على واتساب.",
+      });
+      return;
+    }
+  }
   let buffer;
   let name;
-  if (payload.b === "bundle") {
-    const entries = Object.keys(TITLES)
-      .filter((slug) => slug !== "bundle")
-      .map((slug) => {
-        const data = readBook(slug);
-        return data ? { name: `${TITLES[slug].replace(/[\\/:*?"<>|]/g, "-")}.epub`, data } : null;
-      })
-      .filter(Boolean);
-    if (entries.length !== 7) {
+  if (payload.b === BUNDLE.slug) {
+    const entries = CATALOG.map((book) => {
+      const data = readBook(book.slug);
+      return data ? { name: `${book.title.replace(/[\\/:*?"<>|]/g, "-")}.epub`, data } : null;
+    }).filter(Boolean);
+    if (entries.length !== CATALOG.length) {
       res.status(503).json({ ok: false, error: "missing_files", message: "ملفات الحزمة غير متاحة على الخادم." });
       return;
     }
@@ -328,13 +536,16 @@ export default async function handler(req, res) {
   const action = (req.query && req.query.a) || "";
   try {
     if (action === "order") return createOrder(req, res);
+    if (action === "claim") return await claimOrder(req, res);
     if (action === "release") return createRelease(req, res);
-    if (action === "file") return sendFile(req, res);
+    if (action === "revoke") return await revokeOrder(req, res);
+    if (action === "file") return await sendFile(req, res);
     if (action === "state") {
       res.setHeader("cache-control", "no-store");
       return res.status(200).json({
         ok: true,
         delivery: Boolean(secret()),
+        storage: storageConfigured(),
         files: bookDirs().length > 0,
         books: Object.keys(PRICES),
       });

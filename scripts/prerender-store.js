@@ -26,10 +26,12 @@ const esc = (value) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const store = loadModule(path.join(root, "src/store/books.js"));
+// السجل وحده: books.js يستورد منه، وloadModule لا يتبع الاستيراد، فالمصدر هنا
+// هو catalog.js مباشرة. حقائق EPUB (الفهرس والفصل) تبقى للواجهة وحدها.
+const store = loadModule(path.join(root, "src/store/catalog.js"));
 const picksModule = loadModule(path.join(root, "src/store/picks.js"));
-const BOOKS = store.BOOKS || [];
-const BUNDLE = store.BUNDLE || { slug: "bundle", title: "الحزمة الكاملة", price: 599 };
+const BOOKS = store.CATALOG || [];
+const BUNDLE = store.BUNDLE || { slug: "bundle", title: "الحزمة الكاملة", price: 249 };
 const PICKS = picksModule.PICKS || [];
 
 const pages = [];
@@ -53,10 +55,10 @@ BOOKS.forEach((book) => {
   pages.push({
     path: `/store/${book.slug}`,
     title: `${book.title} | متجر ByPen`,
-    description: book.blurb.slice(0, 190),
+    description: book.subtitle.slice(0, 190),
     h1: book.title,
     intro: `${book.subtitle} — ${book.chapters} قسمًا، ${book.price} ج.م، ملف EPUB بلا حماية.`,
-    sections: [{ h: "الفهرس", p: book.toc.join(" · ") }],
+    sections: [{ h: "ما في الكتاب", p: book.bullets.join(" · ") }],
     links: [
       { href: "/store", text: "كل كتب المتجر" },
       { href: "/picks", text: "ترشيحات قبل الشراء" },
