@@ -7,8 +7,9 @@ import ai from "./ai.js";
 import networking from "./networking.js";
 import excel from "./excel.js";
 import git from "./git.js";
+import sql from "./sql.js";
 
-export const TRACKS = [html, css, javascript, python, ai, networking, excel, git]
+export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
