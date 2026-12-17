@@ -119,10 +119,8 @@ const HomePage = () => {
         <section className="home-archive">
           <p className="home-archive__text">{t(lang, "homeArchiveText")}</p>
           <div className="home-archive__links">
-            <Link to="/articles">{t(lang, "articles")}</Link>
-            <Link to="/novels">{t(lang, "novels")}</Link>
-            <Link to="/posts">{t(lang, "posts")}</Link>
             <Link to="/cheatsheets">{t(lang, "allCheatsheets")}</Link>
+            <Link to="/services">{t(lang, "servicesEyebrow")}</Link>
           </div>
         </section>
       </main>

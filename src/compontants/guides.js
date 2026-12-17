@@ -215,6 +215,7 @@ export const GUIDES = [
         p: [
           "الآن نريد أن يفعل الزر شيئًا. HTML وحدها تعرض، وCSS تزيّن، ولا واحدة منهما تحسب. JavaScript هي التي تقرأ ما كتبه الزائر، وتحسب، وتكتب النتيجة في الصفحة.",
         ],
+        // eslint-disable-next-line no-template-curly-in-string
         code: 'const go = document.getElementById("go");\ngo.addEventListener("click", () => {\n  const a = Number(document.getElementById("a").value);\n  const b = Number(document.getElementById("b").value);\n  document.getElementById("out").textContent = `المجموع: ${a + b}`;\n});',
       },
       {

@@ -10,6 +10,7 @@ import ArticleDAO from "./Dao.js";
 import { categoriesFor, categoryValues } from "./categories.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
+import { ARCHIVE_OPEN } from "./archive.js";
 import {
   dateTimeAttr,
   formatDate,
@@ -120,6 +121,7 @@ const Articlereading = () => {
           content="مقالة, حكم, أقوال, إسلام, علم, فكر, مقال عربي, ByPen"
         />
         <link rel="canonical" href={canonicalUrl} />
+        {ARCHIVE_OPEN ? null : <meta name="robots" content="noindex,follow" />}
         <meta property="og:title" content={title || SITE_TITLE} />
         <meta property="og:description" content={description || "مقالات وروايات من ByPen"} />
         <meta property="og:url" content={canonicalUrl} />

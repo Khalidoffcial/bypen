@@ -5,6 +5,7 @@ import { emit } from "./eventBus";
 import { SECTIONS, sectionLabel } from "./categories.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
+import { ARCHIVE_OPEN } from "./archive.js";
 
 const isArticlePath = (pathname) => /^\/Articles\//i.test(pathname);
 
@@ -52,7 +53,7 @@ const Top = () => {
         </Link>
 
         <nav className="site-nav" aria-label={t(lang, "sections")}>
-          {SECTIONS.map((section) => {
+          {ARCHIVE_OPEN ? SECTIONS.map((section) => {
             const active = pathname.toLowerCase().startsWith(section.path);
             return (
               <Link
@@ -63,7 +64,7 @@ const Top = () => {
                 {sectionLabel(section.key, lang)}
               </Link>
             );
-          })}
+          }) : null}
           <Link
             to="/courses"
             className={`site-nav__link${pathname.toLowerCase().startsWith("/courses") ? " is-active" : ""}`}
@@ -94,6 +95,7 @@ const Top = () => {
           </Link>
         </nav>
 
+        {ARCHIVE_OPEN ? (
         <form className="site-search" role="search" onSubmit={handleSubmit}>
           <input
             type="search"
@@ -119,6 +121,7 @@ const Top = () => {
             </svg>
           </button>
         </form>
+        ) : null}
 
         <div className="prefs">
           <button

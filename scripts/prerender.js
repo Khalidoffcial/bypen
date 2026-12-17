@@ -45,7 +45,20 @@ const load = (relative, key) => {
 
 const courses = load("src/compontants/courseData.js", "COURSES") || [];
 const guides = load("src/compontants/guides.js", "GUIDES") || [];
-const htmlTrack = (load("src/learn/html.js") || {}).default || null;
+// كل المسارات: كل ملف في src/learn ما عدا index.js، إن كان له فصول.
+const fsLearn = fs.readdirSync(path.join(root, "src/learn"));
+const tracks = fsLearn
+  .filter((file) => file.endsWith(".js") && file !== "index.js")
+  .map((file) => {
+    try {
+      const track = loadModule(path.join(root, "src/learn", file)).default;
+      return track && Array.isArray(track.chapters) ? track : null;
+    } catch (error) {
+      console.warn(`prerender: track ${file} skipped: ${error.message}`);
+      return null;
+    }
+  })
+  .filter(Boolean);
 
 const pages = [];
 
@@ -122,43 +135,43 @@ add({
   description: "مسارات تعلّم مرتبة بالعربية: فصول قصيرة، مثال يعمل في كل فصل، وتمرين بحل مخفي.",
   h1: "مسارات التعلّم",
   intro: "فصول قصيرة تبدأ من أول وسم وتنتهي بصفحة كاملة تعمل.",
-  links: htmlTrack ? [{ href: `/learn/${htmlTrack.id}`, text: label(htmlTrack.title) }] : [],
+  links: tracks.map((track) => ({ href: `/learn/${track.id}`, text: label(track.title) })),
 });
 
-if (htmlTrack) {
+tracks.forEach((track) => {
   add({
-    path: `/learn/${htmlTrack.id}`,
-    title: `${label(htmlTrack.title)} · مسارات التعلّم | ByPen`,
-    description: label(htmlTrack.summary),
-    h1: label(htmlTrack.title),
-    intro: label(htmlTrack.summary),
-    links: htmlTrack.chapters.map((chapter) => ({
-      href: `/learn/${htmlTrack.id}/${chapter.id}`,
+    path: `/learn/${track.id}`,
+    title: `${label(track.title)} · مسارات التعلّم | ByPen`,
+    description: label(track.summary),
+    h1: label(track.title),
+    intro: label(track.summary),
+    links: track.chapters.map((chapter) => ({
+      href: `/learn/${track.id}/${chapter.id}`,
       text: label(chapter.title),
     })),
     ld: [
       {
         "@context": "https://schema.org",
         "@type": "Course",
-        name: label(htmlTrack.title),
-        description: label(htmlTrack.summary),
+        name: label(track.title),
+        description: label(track.summary),
         inLanguage: "ar",
-        url: `${BASE}/learn/${htmlTrack.id}`,
+        url: `${BASE}/learn/${track.id}`,
         isAccessibleForFree: true,
         provider: { "@type": "Organization", name: "ByPen", url: `${BASE}/` },
       },
     ],
   });
 
-  htmlTrack.chapters.forEach((chapter) => {
+  track.chapters.forEach((chapter) => {
     add({
-      path: `/learn/${htmlTrack.id}/${chapter.id}`,
-      title: `${label(chapter.title)} · ${label(htmlTrack.title)} | ByPen`,
+      path: `/learn/${track.id}/${chapter.id}`,
+      title: `${label(chapter.title)} · ${label(track.title)} | ByPen`,
       description: blocksText(chapter.blocks).slice(0, 155) || label(chapter.title),
       h1: label(chapter.title),
       intro: blocksText(chapter.blocks).slice(0, 320),
       links: [
-        { href: `/learn/${htmlTrack.id}`, text: `كل فصول ${label(htmlTrack.title)}` },
+        { href: `/learn/${track.id}`, text: `كل فصول ${label(track.title)}` },
         { href: "/courses/programming-basics-ar", text: "دورة أساسيات البرمجة" },
       ],
       ld: [
@@ -171,21 +184,21 @@ if (htmlTrack) {
           learningResourceType: "lesson",
           educationalLevel: "beginner",
           isAccessibleForFree: true,
-          url: `${BASE}/learn/${htmlTrack.id}/${chapter.id}`,
+          url: `${BASE}/learn/${track.id}/${chapter.id}`,
         },
       ],
     });
   });
 
   add({
-    path: `/learn/${htmlTrack.id}/cheatsheet`,
-    title: `ورقة ${label(htmlTrack.title)} المرجعية | ByPen`,
-    description: `كل أوامر ${label(htmlTrack.title)} في صفحة واحدة، للمراجعة أو الطباعة أو التحميل كملف PDF.`,
-    h1: `ورقة ${label(htmlTrack.title)} المرجعية`,
+    path: `/learn/${track.id}/cheatsheet`,
+    title: `ورقة ${label(track.title)} المرجعية | ByPen`,
+    description: `كل أوامر ${label(track.title)} في صفحة واحدة، للمراجعة أو الطباعة أو التحميل كملف PDF.`,
+    h1: `ورقة ${label(track.title)} المرجعية`,
     intro: "المسار كله في صفحة واحدة، للمراجعة أو الطباعة أو التحميل كملف PDF.",
-    links: [{ href: `/learn/${htmlTrack.id}`, text: `مسار ${label(htmlTrack.title)}` }],
+    links: [{ href: `/learn/${track.id}`, text: `مسار ${label(track.title)}` }],
   });
-}
+});
 
 add({
   path: "/cheatsheets",
@@ -193,12 +206,13 @@ add({
   description: "أوراق مرجعية عربية للأوامر التي تُنسى: تُقرأ في دقيقة، وتُطبع، وتُحمّل كملف PDF.",
   h1: "الأوراق المرجعية",
   intro: "الأوامر التي تحتاجها كثيرًا، في صفحة واحدة قابلة للطباعة.",
-  links: htmlTrack
-    ? [
-        { href: `/learn/${htmlTrack.id}/cheatsheet`, text: `ورقة ${label(htmlTrack.title)}` },
-        { href: "/learn", text: "كل المسارات" },
-      ]
-    : [],
+  links: [
+    ...tracks.map((track) => ({
+      href: `/learn/${track.id}/cheatsheet`,
+      text: `ورقة ${label(track.title)}`,
+    })),
+    { href: "/learn", text: "كل المسارات" },
+  ],
 });
 
 add({

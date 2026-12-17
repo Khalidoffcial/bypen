@@ -1,7 +1,10 @@
 // مكتبة المسارات: كل مسار ملف بيانات مستقل، وهذا الملف يجمعها ويوفر أدوات القراءة.
 import html from "./html.js";
+import css from "./css.js";
+import javascript from "./javascript.js";
+import python from "./python.js";
 
-export const TRACKS = [html];
+export const TRACKS = [html, css, javascript, python];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 

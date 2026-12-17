@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { SECTIONS, sectionLabel } from "./categories.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
+import { ARCHIVE_OPEN } from "./archive.js";
 
 // رابط إنستاباي الشخصي: يُرسله صاحب الموقع من تطبيق إنستاباي بصيغة
 // https://ipn.eg/S/<name>/instapay/...
@@ -64,11 +65,13 @@ const Footer = () => {
         </div>
 
         <nav className="site-footer__links" aria-label={t(lang, "sections")}>
-          {SECTIONS.map((section) => (
-            <Link key={section.key} to={section.path}>
-              {sectionLabel(section.key, lang)}
-            </Link>
-          ))}
+          {ARCHIVE_OPEN
+            ? SECTIONS.map((section) => (
+                <Link key={section.key} to={section.path}>
+                  {sectionLabel(section.key, lang)}
+                </Link>
+              ))
+            : null}
           <Link to="/courses">{t(lang, "courses")}</Link>
           <Link to="/learn">{t(lang, "learn")}</Link>
           <Link to="/guides">{t(lang, "guidesTitle")}</Link>

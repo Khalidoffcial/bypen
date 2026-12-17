@@ -31,7 +31,7 @@ const today = new Date().toISOString().slice(0, 10);
 
 let courses = [];
 let guides = [];
-let htmlTrack = null;
+let tracks = [];
 try {
   courses = loadModule(path.join(root, "src/compontants/courseData.js")).COURSES || [];
 } catch (error) {
@@ -43,9 +43,22 @@ try {
   console.warn(`sitemap: guides skipped: ${error.message}`);
 }
 try {
-  htmlTrack = loadModule(path.join(root, "src/learn/html.js")).default;
+  const dir = path.join(root, "src/learn");
+  tracks = fs
+    .readdirSync(dir)
+    .filter((file) => file.endsWith(".js") && file !== "index.js")
+    .map((file) => {
+      try {
+        const track = loadModule(path.join(dir, file)).default;
+        return track && Array.isArray(track.chapters) ? track : null;
+      } catch (error) {
+        console.warn(`sitemap: track ${file} skipped: ${error.message}`);
+        return null;
+      }
+    })
+    .filter(Boolean);
 } catch (error) {
-  console.warn(`sitemap: html track skipped: ${error.message}`);
+  console.warn(`sitemap: tracks skipped: ${error.message}`);
 }
 
 const urls = [
@@ -66,13 +79,13 @@ guides.forEach((guide) => {
   urls.push(row(`${BASE}/guides/${guide.slug}`, { priority: "0.8", lastmod: guide.updated || today }));
 });
 
-if (htmlTrack && Array.isArray(htmlTrack.chapters)) {
-  urls.push(row(`${BASE}/learn/${htmlTrack.id}`, { priority: "0.9", lastmod: today }));
-  urls.push(row(`${BASE}/learn/${htmlTrack.id}/cheatsheet`, { priority: "0.7", lastmod: today }));
-  htmlTrack.chapters.forEach((chapter) => {
-    urls.push(row(`${BASE}/learn/${htmlTrack.id}/${chapter.id}`, { priority: "0.7", lastmod: today }));
+tracks.forEach((track) => {
+  urls.push(row(`${BASE}/learn/${track.id}`, { priority: "0.9", lastmod: today }));
+  urls.push(row(`${BASE}/learn/${track.id}/cheatsheet`, { priority: "0.7", lastmod: today }));
+  track.chapters.forEach((chapter) => {
+    urls.push(row(`${BASE}/learn/${track.id}/${chapter.id}`, { priority: "0.7", lastmod: today }));
   });
-}
+});
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join(
   "\n"

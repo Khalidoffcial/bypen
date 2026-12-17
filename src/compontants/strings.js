@@ -288,6 +288,9 @@ const EXTRA_STRINGS = {
       "أبني صفحة واحدة واضحة تعمل على الهاتف، أو أصلح صفحة لديك، أو أراجع كودك الأول. السعر يُتفق عليه قبل البدء، والدفع بإنستاباي أو فودافون كاش.",
     servicesEyebrow: "خدمات",
     servicesCta: "افتح واتساب وابدأ",
+    archiveClosedTitle: "هذا القسم متوقف",
+    archiveClosedText:
+      "سحبنا المقالات والروايات المولّدة آليًا من الموقع. ما تجده هنا الآن هو ما نكتبه بأنفسنا: دورات وأدلة وأدوات.",
   },
   en: {
     homeEyebrow: "ByPen · Learn to code in Arabic",
@@ -341,6 +344,9 @@ const EXTRA_STRINGS = {
       "I build one clear page that works on phones, fix a page you already have, or review your first code. Price agreed before work starts, paid by InstaPay or Vodafone Cash inside Egypt.",
     servicesEyebrow: "Services",
     servicesCta: "Open WhatsApp",
+    archiveClosedTitle: "This section is closed",
+    archiveClosedText:
+      "The machine-generated articles and novels have been taken off the site. What remains is what we write ourselves: courses, guides and tools.",
   },
 };
 
