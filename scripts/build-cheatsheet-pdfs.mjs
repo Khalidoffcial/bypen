@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "public", "cheatsheets");
-const TRACK_IDS = ["html", "css", "javascript", "python"];
+const TRACK_IDS = ["html", "css", "javascript", "python", "ai"];
 const BASE = "https://bypen.vercel.app";
 
 const findChrome = () => {

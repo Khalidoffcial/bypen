@@ -19,7 +19,7 @@ const documentFor = (code, kind) => {
 const CodeExample = ({ code, note, kind = "html", output = "" }) => {
   const { lang } = usePrefs();
   const [running, setRunning] = useState(false);
-  const runnable = kind !== "python";
+  const runnable = !["python", "prompt", "text"].includes(kind);
 
   return (
     <section className="chapter__block" aria-label={t(lang, "example")}>
@@ -43,7 +43,9 @@ const CodeExample = ({ code, note, kind = "html", output = "" }) => {
       ) : null}
       {output ? (
         <div className="chapter__output">
-          <span className="chapter__label">{t(lang, "output")}</span>
+          <span className="chapter__label">
+            {kind === "prompt" ? t(lang, "expectedReply") : t(lang, "output")}
+          </span>
           <pre className="lesson__code" dir="ltr">{output}</pre>
         </div>
       ) : null}

@@ -3,8 +3,9 @@ import html from "./html.js";
 import css from "./css.js";
 import javascript from "./javascript.js";
 import python from "./python.js";
+import ai from "./ai.js";
 
-export const TRACKS = [html, css, javascript, python];
+export const TRACKS = [html, css, javascript, python, ai];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
