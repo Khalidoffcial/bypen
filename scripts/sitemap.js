@@ -40,6 +40,16 @@ const url = (loc, lastmod, changefreq, priority) =>
     url(`${BASE}/courses`, "", "weekly", "0.7"),
     url(`${BASE}/courses/programming-basics-ar`, "", "monthly", "0.6"),
     url(`${BASE}/courses/english-for-beginners`, "", "monthly", "0.6"),
+    url(`${BASE}/learn`, "", "weekly", "0.8"),
+    url(`${BASE}/cheatsheets`, "", "weekly", "0.7"),
+    url(`${BASE}/learn/html`, "", "monthly", "0.7"),
+    url(`${BASE}/learn/html/cheatsheet`, "", "monthly", "0.6"),
+    url(`${BASE}/learn/css`, "", "monthly", "0.7"),
+    url(`${BASE}/learn/css/cheatsheet`, "", "monthly", "0.6"),
+    url(`${BASE}/learn/javascript`, "", "monthly", "0.7"),
+    url(`${BASE}/learn/javascript/cheatsheet`, "", "monthly", "0.6"),
+    url(`${BASE}/learn/python`, "", "monthly", "0.7"),
+    url(`${BASE}/learn/python/cheatsheet`, "", "monthly", "0.6"),
   ];
 
   for (const collection of collections) {

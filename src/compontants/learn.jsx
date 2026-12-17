@@ -303,34 +303,12 @@ export const CheatsheetPage = () => {
   const { trackId } = useParams();
   const track = trackId ? trackById(trackId) : null;
   const sheetRef = useRef(null);
-  const [state, setState] = useState("idle");
 
   const tracks = track ? [track] : TRACKS;
   const title = track ? `${t(lang, "cheatsheet")} · ${label(track.title, lang)}` : t(lang, "allCheatsheets");
-
-  const downloadPdf = () => {
-    const element = sheetRef.current;
-    if (!element) return;
-    if (!window.html2pdf) {
-      setState("error");
-      return;
-    }
-    setState("working");
-    window
-      .html2pdf()
-      .set({
-        margin: 10,
-        filename: `bypen-cheatsheet-${track ? track.id : "all"}.pdf`,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"] },
-      })
-      .from(element)
-      .save()
-      .then(() => setState("idle"))
-      .catch(() => setState("error"));
-  };
+  // ملف PDF جاهز يولّده البناء من نفس بيانات الشيتات، فالنقر يحمّل ملفًا حقيقيًا بدل توليده في المتصفح.
+  const pdfName = `${track ? track.id : "all"}${lang === "en" ? "-en" : ""}`;
+  const pdfHref = `/cheatsheets/${pdfName}.pdf`;
 
   return (
     <>
@@ -354,9 +332,9 @@ export const CheatsheetPage = () => {
             <p className="feed__sub">{t(lang, "cheatsheetSub")}</p>
           </div>
           <div className="cheatsheet__actions">
-            <button type="button" className="learn-cta" onClick={downloadPdf} disabled={state === "working"}>
-              {state === "working" ? t(lang, "pdfWorking") : t(lang, "downloadPdf")}
-            </button>
+            <a className="learn-cta" href={pdfHref} download={`bypen-cheatsheet-${pdfName}.pdf`}>
+              {t(lang, "downloadPdf")}
+            </a>
             {!track ? null : (
               <Link className="learn-cta learn-cta--ghost" to="/cheatsheets">
                 {t(lang, "allCheatsheets")}
@@ -364,8 +342,6 @@ export const CheatsheetPage = () => {
             )}
           </div>
         </header>
-
-        {state === "error" ? <p className="course-note">{t(lang, "pdfError")}</p> : null}
 
         <div className="cheatsheet" ref={sheetRef} dir="rtl" lang="ar">
           <div className="cheatsheet__head">
