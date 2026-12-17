@@ -21,8 +21,8 @@ export const WALLET = {
 export const AFFILIATE_TAG = "";
 
 export const SHELVES = {
-  career: { title: "المسار المهني", note: "أربعة كتب للوظيفة: من السيرة إلى أول تسعين يومًا إلى الراتب." },
-  tech: { title: "التقنية والتعلّم", note: "ثلاثة كتب للمهارة نفسها: البرمجة، والذكاء الاصطناعي، والشبكات." },
+  career: { title: "المسار المهني", note: "كتب الوظيفة: من السيرة إلى أول تسعين يومًا إلى الراتب." },
+  tech: { title: "التقنية والتعلّم", note: "كتب المهارة نفسها: البرمجة، والذكاء الاصطناعي، والشبكات، وما يُضاف إليها." },
 };
 
 export const CATALOG = [
@@ -141,7 +141,9 @@ export const CATALOG = [
 ];
 
 // الحزمة: سعر واحد لكل الكتب، وأقل من مجموعها.
-export const BUNDLE = { slug: "bundle", title: "الحزمة الكاملة: السبعة", price: 249 };
+// العنوان بلا عدد: العدد يُحسب من الكتب في الواجهة، فلا يصير العنوان كذبًا حين
+// يُضاف كتاب. السعر قرار تجاري، ويُحدَّث من هنا وحده.
+export const BUNDLE = { slug: "bundle", title: "الحزمة الكاملة", price: 249 };
 
 export const bySlug = (slug) => CATALOG.find((book) => book.slug === slug) || null;
 

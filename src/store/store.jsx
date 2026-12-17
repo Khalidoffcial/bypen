@@ -19,7 +19,11 @@ import "./store.css";
 // ============================================================================
 
 const money = (value) => `${value} ج.م`;
-const words = (value) => `نحو ${value.toLocaleString("en-US")} كلمة`;
+// صيغة العدد بالعربية: ثلاثة إلى عشرة جمع، وأحد عشر فأكثر مفرد منصوب. تُستخدم في
+// كل نص فيه عدد كتب، فلا يصير "سبعة" كذبًا حين يُضاف كتاب.
+const count = (value) => (value >= 3 && value <= 10 ? `${value} كتب` : `${value} كتابًا`);
+// كتاب أُضيف للتوّ لا توجد له حقائق مستخرجة بعد، فلا يجوز أن يُسقط الصفحة كلها.
+const words = (value) => (value ? `نحو ${value.toLocaleString("en-US")} كلمة` : "");
 
 const Copy = ({ text, label = "انسخ" }) => {
   const [done, setDone] = useState(false);
@@ -61,7 +65,7 @@ const BookCard = ({ book }) => (
       </h3>
       <p className="st-card__sub">{book.subtitle}</p>
       <p className="st-card__meta">
-        {book.chapters} قسمًا · {words(book.words)}
+        {[book.chapters ? `${book.chapters} قسمًا` : "ملف EPUB", words(book.words)].filter(Boolean).join(" · ")}
       </p>
       <div className="st-card__foot">
         <span className="st-card__price">{money(book.price)}</span>
@@ -78,10 +82,10 @@ const StoreIndex = () => {
   return (
     <>
       <Helmet>
-        <title>{`المتجر: سبعة كتب عربية | ${SITE_NAME}`}</title>
+        <title>{`المتجر: كتب عربية كاملة | ${SITE_NAME}`}</title>
         <meta
           name="description"
-          content="سبعة كتب عربية كاملة بصيغة EPUB: أربعة في المسار المهني وثلاثة في البرمجة والذكاء الاصطناعي والشبكات. تُقرأ على الهاتف والحاسوب، والدفع بفودافون كاش."
+          content="كتب عربية كاملة بصيغة EPUB في المسار المهني والبرمجة والذكاء الاصطناعي والشبكات. تقرأ فصلًا كاملًا قبل الشراء، والدفع بفودافون كاش."
         />
         <link rel="canonical" href={absolute("/store")} />
         <meta property="og:title" content={`المتجر: سبعة كتب عربية | ${SITE_NAME}`} />
@@ -94,7 +98,7 @@ const StoreIndex = () => {
             name: "متجر ByPen",
             inLanguage: "ar",
             url: absolute("/store"),
-            description: "سبعة كتب عربية في المسار المهني والبرمجة والذكاء الاصطناعي والشبكات.",
+            description: "كتب عربية في المسار المهني والبرمجة والذكاء الاصطناعي والشبكات.",
           })}
         </script>
         <script type="application/ld+json">
@@ -110,13 +114,13 @@ const StoreIndex = () => {
       <main className="st-wrap">
         <header className="st-hero">
           <p className="st-hero__eyebrow">المتجر</p>
-          <h1 className="st-hero__title">سبعة كتب عربية، مكتوبة كاملة، وسعرها أقل من وجبة</h1>
+          <h1 className="st-hero__title">{count(BOOKS.length)} عربية، مكتوبة كاملة، وسعرها أقل من وجبة</h1>
           <p className="st-hero__sub">
             كل كتاب ملف EPUB واحد يعمل على الهاتف والحاسوب وقارئ الكتب، بلا تطبيق ولا اشتراك ولا
             حساب. تقرأ فصلًا كاملًا من أي كتاب قبل أن تدفع شيئًا.
           </p>
           <div className="st-hero__chips">
-            <span className="st-chip">٧ كتب</span>
+            <span className="st-chip">{count(BOOKS.length)}</span>
             <span className="st-chip">EPUB بلا حماية DRM</span>
             <span className="st-chip">الدفع بفودافون كاش</span>
             <span className="st-chip">معاينة كاملة قبل الشراء</span>
@@ -130,7 +134,7 @@ const StoreIndex = () => {
               {BUNDLE.title}
             </h2>
             <p className="st-bundle__text">
-              الكتب السبعة كلها في ملف واحد. تدفع مرة واحدة، وتوفّر {money(saved)} عن شرائها
+              كل كتب المتجر في طلب واحد. تدفع مرة واحدة، وتوفّر {money(saved)} عن شرائها
               منفصلة.
             </p>
           </div>
@@ -151,7 +155,9 @@ const StoreIndex = () => {
                 <h2 className="st-shelf__title" id={`st-shelf-${key}`}>
                   {key === "career" ? "من السيرة إلى الراتب" : "من أول سطر كود إلى الشبكة"}
                 </h2>
-                <p className="st-shelf__note">{SHELVES[key].note}</p>
+                <p className="st-shelf__note">
+                  {SHELVES[key].note} ({count(shelfOf(key).length)})
+                </p>
               </div>
             </div>
             <div className="st-grid">
@@ -213,7 +219,7 @@ const StoreIndex = () => {
             },
             {
               q: "هل أستطيع شراء الحزمة بدل كتاب واحد؟",
-              a: `نعم، الحزمة فيها السبعة بسعر ${money(BUNDLE.price)} بدل ${money(totalPrice)}. تصل كملف مضغوط واحد فيه سبعة كتب، أو سبعة ملفات منفصلة إن طلبت ذلك.`,
+              a: `نعم، الحزمة فيها ${count(BOOKS.length)} بسعر ${money(BUNDLE.price)} بدل ${money(totalPrice)}. تصل كملف مضغوط واحد فيه الكتب كلها، أو ملفات منفصلة إن طلبت ذلك.`,
             },
           ].map((item) => (
             <details className="st-faq__item" key={item.q}>
@@ -726,11 +732,14 @@ const BundlePage = () => (
             <p className="st-card__kick">أفضل سعر</p>
             <h1 className="st-book__title">الحزمة الكاملة</h1>
             <p className="st-book__sub">
-              الكتب السبعة كلها: المسار المهني الأربعة، والبرمجة والذكاء الاصطناعي والشبكات.
+              {count(BOOKS.length)} من المتجر في طلب واحد: {SHELVES.career.title} و
+              {SHELVES.tech.title}.
             </p>
             <ul className="st-meta">
-              <li>٧ كتب</li>
-              <li>{BOOKS.reduce((sum, item) => sum + item.chapters, 0)} قسمًا</li>
+              <li>{count(BOOKS.length)}</li>
+              {BOOKS.reduce((sum, item) => sum + (item.chapters || 0), 0) ? (
+                <li>{BOOKS.reduce((sum, item) => sum + (item.chapters || 0), 0)} قسمًا</li>
+              ) : null}
               <li>ملف ZIP أو سبعة روابط</li>
             </ul>
             <ul className="st-bullets">

@@ -14,9 +14,9 @@ OUT = "src/store/books.js"
 
 # ملفات EPUB كما وصلت، باسم كل كتاب.
 FILES = {
-    "programming": "programming-13dfd558.epub",
-    "ai": "ai-f501acd3.epub",
-    "networking": "networking-f18a1bb3.epub",
+    "programming": "programming-09cc13a5.epub",
+    "ai": "ai-765ceb81.epub",
+    "networking": "networking-c98f5546.epub",
     "interview": "1-interview-8949ef46.epub",
     "cv": "2-cv-7a639237.epub",
     "first-90-days": "3-first-90-days-b0374e11.epub",
