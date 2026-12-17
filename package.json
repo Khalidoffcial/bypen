@@ -36,7 +36,7 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
-    "prebuild": "node scripts/sitemap.js && node scripts/build-content-index.mjs && node scripts/build-cheatsheet-pdfs.mjs",
+    "prebuild": "node scripts/build-nav-state.js && node scripts/sitemap.js && node scripts/build-content-index.mjs && node scripts/build-cheatsheet-pdfs.mjs",
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",

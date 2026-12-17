@@ -21,3 +21,6 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# منتج للبيع: لا يوضع في مستودع عام
+/product/

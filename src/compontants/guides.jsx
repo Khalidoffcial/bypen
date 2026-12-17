@@ -182,9 +182,18 @@ export const GuidePage = () => {
 
         <article className="guide" dir="rtl" lang="ar">
           <header className="guide__head">
+            {/* كل جزء في عنصر مستقل باتجاهه: خلط العربية بالنص الإنجليزي في
+                سطر واحد يعيد ترتيب الأرقام والكلمات بشكل مقلوب. */}
             <p className="guide__meta">
-              {guide.tags.join(" · ")} · {t(lang, "minutes", guide.minutes)} ·{" "}
-              {t(lang, "updatedOn")} {guide.updated}
+              {guide.tags.map((tag) => (
+                <span className="guide__meta-tag" dir="rtl" key={tag}>
+                  {tag}
+                </span>
+              ))}
+              <span dir={lang === "ar" ? "rtl" : "ltr"}>{t(lang, "minutes", guide.minutes)}</span>
+              <span dir={lang === "ar" ? "rtl" : "ltr"}>
+                {t(lang, "updatedOn")} {guide.updated}
+              </span>
             </p>
             <h1 className="feed__title">{title}</h1>
             <p className="guide__lead">{description}</p>
