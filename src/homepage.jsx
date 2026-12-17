@@ -10,6 +10,7 @@ import OnThisDay from "./compontants/onThisDay.jsx";
 import PoetryOfDay from "./compontants/poetryOfDay.jsx";
 import AdSlot from "./compontants/AdSlot.jsx";
 import { StreamCard } from "./compontants/stream.jsx";
+import LearnTracksTeaser from "./compontants/learnTeaser.jsx";
 import { usePrefs } from "./compontants/prefs.jsx";
 import { t } from "./compontants/strings.js";
 import { SITE_NAME, SITE_TITLE, SITE_DESCRIPTION, OG_IMAGE, absolute, ld } from "./seo.js";
@@ -69,6 +70,8 @@ const HomePage = () => {
         <StreamCard className="home-stream" />
 
         <CoursesTeaser />
+
+        <LearnTracksTeaser />
 
         <AdSlot slot="home" className="adslot--home" />
 

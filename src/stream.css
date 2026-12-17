@@ -177,3 +177,50 @@
   padding: 1px 6px;
   border-radius: 5px;
 }
+
+/* شريط مسارات المكتبة على الرئيسية */
+.tracks-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.track-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.track-chip:hover {
+  border-color: var(--brand);
+}
+
+.track-chip__title {
+  font-weight: 700;
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
+.track-chip__meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.track-chip__done {
+  font-size: 12.5px;
+  color: var(--brand-ink);
+}
+
+@media (max-width: 760px) {
+  .tracks-strip {
+    grid-template-columns: 1fr;
+  }
+}
