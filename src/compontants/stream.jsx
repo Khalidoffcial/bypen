@@ -127,13 +127,21 @@ const remaining = (now, lang) => {
 const ItemBody = ({ item, lang, big = false }) => (
   <>
     {item.type === "term" ? (
-      <code className={`stream__code${big ? " stream__code--big" : ""}`} dir="ltr">
-        {item.text}
-      </code>
+      <>
+        <p className={`stream__name${big ? " stream__name--big" : ""}`} dir="ltr">
+          {item.name || item.text}
+        </p>
+        <p className={`stream__text${big ? " stream__text--big" : ""}`}>{item.line || item.note}</p>
+        {item.snippet ? (
+          <code className="stream__code" dir="ltr">
+            {item.snippet}
+          </code>
+        ) : null}
+      </>
     ) : (
       <p className={`stream__text${big ? " stream__text--big" : ""}`}>{item.text}</p>
     )}
-    {item.note ? <p className="stream__note">{item.note}</p> : null}
+    {item.type !== "term" && item.note ? <p className="stream__note">{item.note}</p> : null}
     {item.answer ? (
       <details className="stream__answer">
         <summary>{t(lang, "showAnswer")}</summary>
@@ -235,9 +243,12 @@ export const StreamPage = () => {
                 <li className="stream-past__item" key={`${entry.type}-${entry.text}-${index}`}>
                   <span className="stream__type">{streamTypeLabel(entry.type, lang)}</span>
                   {entry.type === "term" ? (
-                    <code className="stream__code" dir="ltr">
-                      {entry.text}
-                    </code>
+                    <span className="stream-past__text">
+                      <code className="stream-past__name" dir="ltr">
+                        {entry.name || entry.text}
+                      </code>{" "}
+                      {entry.line || ""}
+                    </span>
                   ) : (
                     <span className="stream-past__text">{entry.text}</span>
                   )}

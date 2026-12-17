@@ -34,6 +34,52 @@ const importCourses = async () => {
 
 const label = (value, lang) => (value && (value[lang] || value.ar)) || "";
 
+// صف الشيت لا يدخل البنك إلا إذا كان يقف وحده: اسم، وسطر يشرحه، ثم المقتطف إن لزم.
+// المقتطف وحده بلا اسم ولا معنى لا يعلّم شيئًا، فلا يُنشر.
+const NAME_PATTERNS = [
+  /^[a-z_][a-z0-9_]*\.([a-z_][a-z0-9_]*)\s*\(/i,
+  /^[a-z_][a-z0-9_]*\.([a-z_][a-z0-9_]*)\s*=/i,
+  /^([a-z][a-z0-9-]*)\s*:/i,
+  /^([a-z][a-z0-9-]*)\s*\(/i,
+  /^([a-z_][a-z0-9_-]*)\s*=/i,
+  /^(?:def|class)\s+([a-z_][a-z0-9_]*)/i,
+  /^import\s+([a-z_][a-z0-9_.]*)/i,
+];
+const GENERIC = new Set(["el", "x", "y", "n", "a", "b", "f", "obj", "item", "value", "key"]);
+
+const asTerm = (item, source, href) => {
+  if (!item || !item.code) return null;
+  const code = String(item.code).trim();
+  const line = label(item.note, "ar").trim();
+  if (line.length < 12) return null;
+
+  let name = "";
+  for (const pattern of NAME_PATTERNS) {
+    const match = code.match(pattern);
+    if (match) {
+      name = match[1];
+      break;
+    }
+  }
+  if (!name || name.length < 3) return null;
+  if (GENERIC.has(name.toLowerCase())) return null;
+  if (/^["'#]/.test(code)) return null;
+  if (/^import\s/i.test(code)) return null;
+  if (["type"].includes(name.toLowerCase())) return null;
+
+  const snippet = code.length > 46 || code.includes("\n") ? code : "";
+  return {
+    type: "term",
+    name,
+    text: name,
+    line,
+    snippet,
+    source,
+    href,
+  };
+};
+
+
 const main = async () => {
   const items = [];
 
@@ -66,14 +112,8 @@ const main = async () => {
 
     for (const group of track.cheatsheet || []) {
       for (const item of group.items || []) {
-        if (!item.code) continue;
-        items.push({
-          type: "term",
-          text: item.code,
-          note: label(item.note, "ar"),
-          source: `${trackTitle} · ${label(group.group, "ar")}`,
-          href: `/learn/${id}/cheatsheet`,
-        });
+        const term = asTerm(item, `${trackTitle} · ${label(group.group, "ar")}`, `/learn/${id}/cheatsheet`);
+        if (term) items.push(term);
       }
     }
   }
@@ -123,13 +163,29 @@ const main = async () => {
     return true;
   });
 
-  // ترتيب ثابت لكنه مخلوط: لو رتّبنا حسب النوع لعرضت اللوحة 142 مصطلحًا متتاليًا.
-  // البصمة تجعل الترتيب نفسه في كل بناء، وتخلط الأنواع والفصول.
-  const ranked = [...bank].sort((a, b) => {
-    const ha = crypto.createHash("sha1").update(key(a)).digest("hex");
-    const hb = crypto.createHash("sha1").update(key(b)).digest("hex");
-    return ha < hb ? -1 : ha > hb ? 1 : 0;
-  });
+  // ترتيب ثابت يتناوب: تمرين، نصيحة، مصطلح. لا يتكرر نوع في نافذتين متتاليتين،
+  // والتمارين والنصائح تأتي ضعف المصطلحات.
+  const hash = (value) => crypto.createHash("sha1").update(value).digest("hex");
+  const byType = (type) =>
+    bank
+      .filter((item) => item.type === type)
+      .sort((a, b) => (hash(key(a)) < hash(key(b)) ? -1 : 1));
+
+  const exercises = byType("exercise");
+  const tips = byType("tip");
+  const terms = byType("term");
+  const others = bank.filter((item) => !["exercise", "tip", "term"].includes(item.type));
+
+  const ranked = [];
+  const cycle = [exercises, tips, terms];
+  let cursor = 0;
+  while (ranked.length < bank.length) {
+    const list = cycle[cursor % cycle.length];
+    cursor += 1;
+    if (!list.length) continue;
+    ranked.push(list.shift());
+  }
+  ranked.push(...others);
 
   // نسخة موقّعة: لو أضاف الإنسان ملفات جديدة، الزائر الذي خزّن البنك القديم يستبدله.
   const version = crypto.createHash("sha1").update(JSON.stringify(ranked)).digest("hex").slice(0, 12);
