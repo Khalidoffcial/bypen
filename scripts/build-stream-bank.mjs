@@ -2,6 +2,7 @@
 // مصطلحات الشيتات، وتمارين الفصول مع حلولها، ونصائح الفصول، ودروس الدورات.
 // وأي ملف يضعه الإنسان في content/stream/ يُضاف فوقها بلا تعديل كود.
 // الناتج: public/content/stream.json — لا شبكة ولا قاعدة بيانات.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -122,10 +123,18 @@ const main = async () => {
     return true;
   });
 
+  // ترتيب ثابت لكنه مخلوط: لو رتّبنا حسب النوع لعرضت اللوحة 142 مصطلحًا متتاليًا.
+  // البصمة تجعل الترتيب نفسه في كل بناء، وتخلط الأنواع والفصول.
+  const ranked = [...bank].sort((a, b) => {
+    const ha = crypto.createHash("sha1").update(key(a)).digest("hex");
+    const hb = crypto.createHash("sha1").update(key(b)).digest("hex");
+    return ha < hb ? -1 : ha > hb ? 1 : 0;
+  });
+
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, "stream.json"), JSON.stringify(bank), "utf8");
+  fs.writeFileSync(path.join(outDir, "stream.json"), JSON.stringify(ranked), "utf8");
   const counts = bank.reduce((acc, item) => ({ ...acc, [item.type]: (acc[item.type] || 0) + 1 }), {});
-  console.log(`stream bank: ${bank.length} items (${handCount} hand-added)`, JSON.stringify(counts));
+  console.log(`stream bank: ${ranked.length} items (${handCount} hand-added)`, JSON.stringify(counts));
 };
 
 main().catch((error) => {
