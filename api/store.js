@@ -276,6 +276,16 @@ const createOrder = (req, res) => {
     res.status(405).json({ ok: false, error: "method" });
     return;
   }
+  // البيع المغلق لا ينشئ طلبًا أصلًا: الزر المعطّل في الواجهة ليس إغلاقًا،
+  // والإغلاق هنا.
+  if (!salesOpen()) {
+    res.status(503).json({
+      ok: false,
+      error: "sales_closed",
+      message: "المتجر لا يستقبل مالًا بعد. لا تحوّل، ولا يُفتح تحميل. يُعلَن الفتح هنا.",
+    });
+    return;
+  }
   const body = readBody(req);
   const book = clean(body.book, 40);
   if (!PRICES[book]) {
@@ -730,6 +740,15 @@ const makeZip = (entries) => {
 };
 
 const sendFile = async (req, res) => {
+  // ولا تسليم والبيع مغلق: لا شيء يُسلَّم حتى يُفتح البيع بقرار صريح.
+  if (!salesOpen()) {
+    res.status(503).json({
+      ok: false,
+      error: "sales_closed",
+      message: "المتجر لا يسلّم الآن. يُعلَن الفتح هنا.",
+    });
+    return;
+  }
   const payload = verify(req.query && req.query.t);
   if (!payload) {
     res.status(403).json({

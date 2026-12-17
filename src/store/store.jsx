@@ -301,12 +301,31 @@ const readFile = (file) =>
 
 const OrderBox = ({ slug, title, price }) => {
   const [step, setStep] = useState("form");
+  // حالة البيع: حتى يصل الجواب من الخادم نفترضه مغلقًا، فيكون الزر معطّلًا من
+  // أول لحظة بدل أن يبدو مفتوحًا. التعطيل هنا للعرض فقط؛ الإغلاق الحقيقي في
+  // الخادم: order و claim و file كلها ترفض والبيع مغلق.
+  const [sales, setSales] = useState(null);
   const [form, setForm] = useState({ name: "", phone: "", email: "" });
   const [order, setOrder] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [delivery, setDelivery] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/store?a=state")
+      .then((response) => response.json())
+      .then((data) => {
+        if (alive) setSales(Boolean(data && data.ok && data.sales === true));
+      })
+      .catch(() => {
+        if (alive) setSales(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -576,7 +595,13 @@ const OrderBox = ({ slug, title, price }) => {
           />
         </label>
         {error ? <p className="st-error">{error}</p> : null}
-        <button className="st-btn st-btn--big st-btn--full" type="submit" disabled={busy}>
+        {sales !== true ? (
+          <p className="st-honest st-honest--tight">
+            <strong>البيع مغلق الآن:</strong> المتجر لا يستقبل مالًا، والزر معطّل حتى يُفتح.
+            الأرقام المعلنة للتحويل لا تُستعمل قبل ذلك.
+          </p>
+        ) : null}
+        <button className="st-btn st-btn--big st-btn--full" type="submit" disabled={busy || sales !== true}>
           {busy ? "جارٍ إنشاء الطلب…" : `أنشئ الطلب · ${money(price)}`}
         </button>
         <p className="st-form__note">

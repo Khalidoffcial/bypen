@@ -42,7 +42,7 @@
     "build": "react-scripts build",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
-    "postbuild": "node scripts/prerender-store.js && node scripts/prerender.js",
+    "postbuild": "node scripts/check-pay.mjs && node scripts/prerender-store.js && node scripts/prerender.js",
     "health": "node scripts/health-check.js",
     "backup": "node scripts/backup.js",
     "sync-content": "node scripts/sync-content.mjs"
