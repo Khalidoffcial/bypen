@@ -16,8 +16,8 @@
 // STORE_SALES=on. ما دام مغلقًا فلا يُستلم إيصال ولا يُفتح تحميل، والصفحة تقول
 // ذلك صريحًا: لا تحوّل.
 export const WALLET = {
-  number: "",
-  rail: "",
+  number: "01027728597",
+  rail: "فودافون كاش",
 };
 
 export const INSTAPAY = {

@@ -271,7 +271,7 @@ const orderName = (code) => `store/orders/${code}.json`;
 
 // ---------------------------------------------------------------- الطلب
 
-const createOrder = (req, res) => {
+const createOrder = async (req, res) => {
   if (req.method !== "POST") {
     res.status(405).json({ ok: false, error: "method" });
     return;
@@ -313,7 +313,28 @@ const createOrder = (req, res) => {
     });
     return;
   }
+  // الطلب يُكتب سجلًا عند إنشائه. بلا سجل لا يوجد ما يُستلم: كود مُخترع، أو كود
+  // من فترة كان فيها الإنشاء بلا بوابة، لا يُطابق شيئًا فلا يُصدر له رابط.
+  if (!storageConfigured()) {
+    res.status(503).json({
+      ok: false,
+      error: "storage_off",
+      message: "الشراء غير مفعّل بعد. لا تحوّل الآن؛ يُعلَن الفتح هنا.",
+    });
+    return;
+  }
   const code = orderCode();
+  await storage.putJson(orderName(code), {
+    code,
+    book,
+    amount,
+    name,
+    phone,
+    email,
+    status: "created",
+    verified: false,
+    at: new Date().toISOString(),
+  });
   res.setHeader("cache-control", "no-store");
   res.status(200).json({
     ok: true,
@@ -398,7 +419,20 @@ const claimOrder = async (req, res) => {
   }
 
   const existing = await storage.getJson(orderName(code));
-  if (existing && (existing.receiptPath || existing.receiptUrl)) {
+  // الكود يجب أن يكون سجلًا أنشأه الخادم: لا إيصال على كود مُخترع.
+  if (!existing) {
+    res.status(404).json({
+      ok: false,
+      error: "unknown_code",
+      message: "لا يوجد طلب بهذا الكود. أنشئ الطلب من صفحة الكتاب أولًا.",
+    });
+    return;
+  }
+  if (existing.status === "revoked") {
+    res.status(403).json({ ok: false, error: "revoked", message: "أُلغي هذا الطلب." });
+    return;
+  }
+  if (existing.receiptPath || existing.receiptUrl) {
     res.status(409).json({
       ok: false,
       error: "claimed",
@@ -806,7 +840,7 @@ const sendFile = async (req, res) => {
 export default async function handler(req, res) {
   const action = (req.query && req.query.a) || "";
   try {
-    if (action === "order") return createOrder(req, res);
+    if (action === "order") return await createOrder(req, res);
     if (action === "claim") return await claimOrder(req, res);
     if (action === "release") return createRelease(req, res);
     if (action === "revoke") return await revokeOrder(req, res);
