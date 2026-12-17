@@ -4,8 +4,9 @@ import css from "./css.js";
 import javascript from "./javascript.js";
 import python from "./python.js";
 import ai from "./ai.js";
+import networking from "./networking.js";
 
-export const TRACKS = [html, css, javascript, python, ai];
+export const TRACKS = [html, css, javascript, python, ai, networking];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
