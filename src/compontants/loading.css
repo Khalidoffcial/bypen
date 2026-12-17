@@ -1,0 +1,142 @@
+/* ==========================================================================
+   حالات التحميل: شريط تنقّل، هيكل عظمي، وسطر انتظار.
+   اللون من متغيّرات المظهر، فيعمل في الوضعين بلا نسخة ثانية.
+   ========================================================================== */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------------------------------------------------------- شريط التنقّل */
+
+.route-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  z-index: 2000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease-out;
+}
+
+.route-progress--run,
+.route-progress--done {
+  opacity: 1;
+}
+
+.route-progress__bar {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-end-end-radius: 3px;
+  border-end-start-radius: 3px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-ink));
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.45);
+}
+
+.route-progress--run .route-progress__bar {
+  width: 62%;
+  transition: width 1.7s cubic-bezier(0.1, 0.72, 0.2, 1);
+}
+
+.route-progress--done .route-progress__bar {
+  width: 100%;
+  transition: width 0.16s ease-out;
+}
+
+[data-theme="dark"] .route-progress__bar {
+  box-shadow: 0 0 12px rgba(143, 179, 247, 0.4);
+}
+
+/* --------------------------------------------------------- الهيكل العظمي */
+
+.sk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.sk__line,
+.sk__block {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--line) 0%,
+    var(--surface-2, #eef0f4) 42%,
+    var(--line) 84%
+  );
+  background-size: 220% 100%;
+  animation: sk-sweep 1.5s linear infinite;
+}
+
+.sk__line {
+  height: 12px;
+}
+
+.sk__block {
+  height: 148px;
+  border-radius: var(--radius);
+}
+
+@keyframes sk-sweep {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* ---------------------------------------------------------- سطر الانتظار */
+
+.loading-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.loading-note__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+  animation: loading-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes loading-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk__line,
+  .sk__block {
+    animation-duration: 3s;
+  }
+  .loading-note__dot {
+    animation-duration: 2.4s;
+  }
+  .route-progress--run .route-progress__bar {
+    transition-duration: 0.4s;
+  }
+}

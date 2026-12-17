@@ -14,11 +14,14 @@ import ToolsPage from './compontants/tools.jsx';
 import PlaygroundPage from './compontants/playground.jsx';
 import SearchPage from './compontants/search.jsx';
 import TabBar from './compontants/tabBar.jsx';
+import RouteProgress from './compontants/loading.jsx';
 import { StoreIndex, BookPage, ReleasePage, PicksIndex, PickPage } from './store/store.jsx';
 
 function App() {
   return (
     <BrowserRouter>
+      {/* شريط تقدم أعلى الصفحة: يظهر عند كل تنقل، ويبقى ما دام شيء ينتظر بيانات. */}
+      <RouteProgress />
       <Routes>
         <Route path='/' element={<HomePage />} />
         <Route path='/a/666' element={<AdminArticle />} />
