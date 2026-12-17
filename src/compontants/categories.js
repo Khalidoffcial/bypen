@@ -3,42 +3,42 @@
 // العدّاد يُحسب من الصفوف المحمّلة، والتصنيف الذي لا شيء خلفه لا يظهر أبداً.
 
 export const SECTIONS = [
-  { key: "articles", label: "المقالات", path: "/articles", hint: "مقالات تعليمية وتقنية" },
-  { key: "novels", label: "الروايات", path: "/novels", hint: "قصص وروايات عربية" },
-  { key: "posts", label: "المنشورات", path: "/posts", hint: "منشورات قصيرة" },
+  { key: "articles", path: "/articles" },
+  { key: "novels", path: "/novels" },
+  { key: "posts", path: "/posts" },
 ];
 
 export const COLLECTION_SLUGS = {
-  articles: { collection: "articles", heading: "المقالات" },
-  article: { collection: "articles", heading: "المقالات" },
-  novels: { collection: "novels", heading: "الروايات" },
-  novel: { collection: "novels", heading: "الروايات" },
-  stories: { collection: "novels", heading: "الروايات" },
-  story: { collection: "novels", heading: "الروايات" },
-  posts: { collection: "posts", heading: "المنشورات" },
-  post: { collection: "posts", heading: "المنشورات" },
+  articles: { collection: "articles" },
+  article: { collection: "articles" },
+  novels: { collection: "novels" },
+  novel: { collection: "novels" },
+  stories: { collection: "novels" },
+  story: { collection: "novels" },
+  posts: { collection: "posts" },
+  post: { collection: "posts" },
 };
 
 // المفاتيح هنا تطابق قيماً موجودة في البيانات، وليست تصنيفات مخترعة.
 const TAXONOMY = {
   articles: [
-    { key: "educational", label: "تعليمي", tokens: ["educational"] },
-    { key: "technical", label: "تقني", tokens: ["technical"] },
-    { key: "scientific", label: "علمي", tokens: ["scientific"] },
-    { key: "religious", label: "ديني", tokens: ["religious"] },
+    { key: "educational", label: { ar: "تعليمي", en: "Educational" }, tokens: ["educational"] },
+    { key: "technical", label: { ar: "تقني", en: "Technical" }, tokens: ["technical"] },
+    { key: "scientific", label: { ar: "علمي", en: "Scientific" }, tokens: ["scientific"] },
+    { key: "religious", label: { ar: "ديني", en: "Religious" }, tokens: ["religious"] },
   ],
   novels: [
-    { key: "romance", label: "رومانسي", tokens: ["romance"] },
-    { key: "scifi", label: "خيال علمي", tokens: ["science fiction"] },
-    { key: "adventure", label: "مغامرة", tokens: ["adventure"] },
-    { key: "fantasy", label: "فانتازيا", tokens: ["fantasy"] },
-    { key: "thriller", label: "إثارة", tokens: ["thriller"] },
-    { key: "mystery", label: "غموض", tokens: ["mystery"] },
+    { key: "romance", label: { ar: "رومانسي", en: "Romance" }, tokens: ["romance"] },
+    { key: "scifi", label: { ar: "خيال علمي", en: "Science fiction" }, tokens: ["science fiction"] },
+    { key: "adventure", label: { ar: "مغامرة", en: "Adventure" }, tokens: ["adventure"] },
+    { key: "fantasy", label: { ar: "فانتازيا", en: "Fantasy" }, tokens: ["fantasy"] },
+    { key: "thriller", label: { ar: "إثارة", en: "Thriller" }, tokens: ["thriller"] },
+    { key: "mystery", label: { ar: "غموض", en: "Mystery" }, tokens: ["mystery"] },
   ],
   posts: [
-    { key: "religious", label: "ديني", tokens: ["religious"] },
-    { key: "social", label: "اجتماعي", tokens: ["social"] },
-    { key: "technical", label: "تقني", tokens: ["technical"] },
+    { key: "religious", label: { ar: "ديني", en: "Religious" }, tokens: ["religious"] },
+    { key: "social", label: { ar: "اجتماعي", en: "Social" }, tokens: ["social"] },
+    { key: "technical", label: { ar: "تقني", en: "Technical" }, tokens: ["technical"] },
   ],
 };
 
@@ -97,9 +97,20 @@ export const filterByCategory = (items, collection, key) => {
   return items.filter((item) => matches(item, definition.tokens));
 };
 
-export const labelFor = (collection, key) => {
+export const labelFor = (collection, key, lang = "ar") => {
   const definition = (TAXONOMY[collection] || []).find((entry) => entry.key === key);
-  return definition ? definition.label : "";
+  if (!definition) return "";
+  return definition.label[lang] || definition.label.ar;
+};
+
+export const sectionLabel = (section, lang = "ar") => {
+  const labels = {
+    articles: { ar: "المقالات", en: "Articles" },
+    novels: { ar: "الروايات", en: "Novels" },
+    posts: { ar: "المنشورات", en: "Posts" },
+  };
+  const entry = labels[section];
+  return entry ? entry[lang] || entry.ar : section;
 };
 
 // وصف قصير لكل تصنيف، يُستخدم في الترويسة

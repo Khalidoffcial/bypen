@@ -1,24 +1,18 @@
 /* eslint-disable jsx-a11y/alt-text */
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import google from "../image/search.png";
-import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "firebase/auth";
-import { auth } from "./firebase.js";
 import { emit } from "./eventBus";
-import { SECTIONS } from "./categories.js";
+import { SECTIONS, sectionLabel } from "./categories.js";
+import { usePrefs } from "./prefs.jsx";
+import { t } from "./strings.js";
 
 const isArticlePath = (pathname) => /^\/Articles\//i.test(pathname);
 
 const Top = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { lang, theme, toggleLang, toggleTheme } = usePrefs();
   const [searchTerm, setSearchTerm] = useState("");
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (nextUser) => setUser(nextUser));
-    return () => unsubscribe();
-  }, []);
 
   const pathname = location.pathname;
 
@@ -49,26 +43,15 @@ const Top = () => {
     navigate(query ? `${pathname}?${query}` : pathname);
   };
 
-  const handleLogin = () => {
-    if (user) {
-      signOut(auth).catch((error) => console.error("ByPen: تعذر تسجيل الخروج", error));
-      return;
-    }
-    const provider = new GoogleAuthProvider();
-    signInWithPopup(auth, provider).catch((error) => {
-      console.error("ByPen: تعذر تسجيل الدخول", error);
-    });
-  };
-
   return (
     <header className="site-header">
       <div className="site-header__bar">
-        <Link to="/" className="brand" aria-label="ByPen، الصفحة الرئيسية">
+        <Link to="/" className="brand" aria-label={t(lang, "brandHome")}>
           <span className="brand__mark" aria-hidden="true" />
           <span className="brand__name">bypen</span>
         </Link>
 
-        <nav className="site-nav" aria-label="الأقسام">
+        <nav className="site-nav" aria-label={t(lang, "sections")}>
           {SECTIONS.map((section) => {
             const active = pathname.toLowerCase().startsWith(section.path);
             return (
@@ -77,7 +60,7 @@ const Top = () => {
                 to={section.path}
                 className={`site-nav__link${active ? " is-active" : ""}`}
               >
-                {section.label}
+                {sectionLabel(section.key, lang)}
               </Link>
             );
           })}
@@ -87,33 +70,57 @@ const Top = () => {
           <input
             type="search"
             className="site-search__input"
-            placeholder="ابحث عن مقال أو رواية…"
+            placeholder={t(lang, "search")}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            aria-label="بحث في ByPen"
+            aria-label={t(lang, "searchLabel")}
           />
           {searchTerm ? (
-            <button type="button" className="site-search__clear" onClick={handleClear} aria-label="مسح البحث">
+            <button
+              type="button"
+              className="site-search__clear"
+              onClick={handleClear}
+              aria-label={t(lang, "clear")}
+            >
               ×
             </button>
           ) : null}
-          <button type="submit" className="site-search__go" aria-label="بحث">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 16 16" fill="currentColor">
+          <button type="submit" className="site-search__go" aria-label={t(lang, "searchLabel")}>
+            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 16 16" fill="currentColor">
               <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85zm-5.242.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z" />
             </svg>
           </button>
         </form>
 
-        <button type="button" className="login-button" onClick={handleLogin}>
-          {user && user.photoURL ? (
-            <img src={user.photoURL} alt="" className="login-button__avatar" referrerPolicy="no-referrer" />
-          ) : (
-            <img src={google} alt="" className="login-button__icon" />
-          )}
-          <span className="login-button__label">
-            {user ? user.displayName || "حسابي" : "تسجيل الدخول"}
-          </span>
-        </button>
+        <div className="prefs">
+          <button
+            type="button"
+            className="prefs__button"
+            onClick={toggleTheme}
+            aria-label={t(lang, "themeToggle")}
+            title={t(lang, "themeToggle")}
+          >
+            {theme === "dark" ? (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <circle cx="12" cy="12" r="4.2" />
+                <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6" />
+              </svg>
+            ) : (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 14.4A8.4 8.4 0 0 1 9.6 4a8.4 8.4 0 1 0 10.4 10.4z" />
+              </svg>
+            )}
+          </button>
+          <button
+            type="button"
+            className="prefs__button prefs__button--lang"
+            onClick={toggleLang}
+            aria-label={t(lang, "langToggle")}
+            title={t(lang, "langToggle")}
+          >
+            {lang === "ar" ? "EN" : "ع"}
+          </button>
+        </div>
       </div>
     </header>
   );

@@ -5,6 +5,8 @@ import Top from "./top";
 import SocialShare from "./SocialShare.jsx";
 import ArticleDAO from "./Dao.js";
 import { categoriesFor } from "./categories.js";
+import { usePrefs } from "./prefs.jsx";
+import { t } from "./strings.js";
 import {
   dateTimeAttr,
   formatDate,
@@ -33,6 +35,7 @@ const readingMinutes = (value) => {
 
 const Articlereading = () => {
   const { articleId } = useParams();
+  const { lang: uiLang } = usePrefs();
   const navigate = useNavigate();
   const articleRef = useRef(null);
   const [article, setArticle] = useState(null);
@@ -76,7 +79,7 @@ const Articlereading = () => {
 
   const tag =
     article && article.category
-      ? categoriesFor(article.type === "novels" ? "novels" : "articles", [article])[0]?.label || ""
+      ? categoriesFor(article.type === "novels" ? "novels" : "articles", [article])[0]?.label[uiLang] || ""
       : "";
 
   const bodyHtml = stripLeadingTitle(contentHtml(article && article.content), title);
@@ -141,7 +144,7 @@ const Articlereading = () => {
           >
             <polyline points="9 18 15 12 9 6" />
           </svg>
-          رجوع
+          {t(uiLang, "back")}
         </button>
 
         {status === "loading" ? (
@@ -152,10 +155,10 @@ const Articlereading = () => {
           </div>
         ) : status === "missing" ? (
           <div className="reader__state">
-            <h1 className="reader__missing">لم نجد هذه المقالة</h1>
-            <p className="reader__text">ربما تم حذفها أو أن الرابط غير صحيح.</p>
+            <h1 className="reader__missing">{t(uiLang, "missingTitle")}</h1>
+            <p className="reader__text">{t(uiLang, "missingText")}</p>
             <Link className="button button--primary" to="/">
-              العودة إلى الصفحة الرئيسية
+              {t(uiLang, "backHome")}
             </Link>
           </div>
         ) : (
@@ -178,7 +181,7 @@ const Articlereading = () => {
                   </p>
                 ) : null}
                 <div className="his">
-                  <time dateTime={dateTimeAttr(article.date)}>{formatDate(article.date)}</time>
+                  <time dateTime={dateTimeAttr(article.date)}>{formatDate(article.date, uiLang)}</time>
                   {article.time ? (
                     <>
                       <span className="dot" aria-hidden="true">
@@ -190,7 +193,7 @@ const Articlereading = () => {
                   <span className="dot" aria-hidden="true">
                     ·
                   </span>
-                  <span>{minutes} دقيقة قراءة</span>
+                  <span>{t(uiLang, "minutes", minutes)}</span>
                 </div>
               </header>
 
@@ -209,7 +212,7 @@ const Articlereading = () => {
                 platforms={["facebook", "twitter", "whatsapp", "linkedin", "telegram"]}
               />
               <button onClick={downloadAsPDF} className="button button--ghost btn-download-pdf" type="button">
-                تحميل كـ PDF
+                {t(uiLang, "download")}
               </button>
             </div>
           </>

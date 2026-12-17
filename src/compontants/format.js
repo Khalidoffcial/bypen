@@ -19,11 +19,19 @@ export const imageOf = (item) => {
 export const isArabic = (value) => /[\u0600-\u06FF]/.test(String(value || ""));
 
 // أسماء الشهور العربية
-const AR_MONTHS = {
-  jan: "يناير", feb: "فبراير", mar: "مارس", apr: "أبريل",
-  may: "مايو", jun: "يونيو", jul: "يوليو", aug: "أغسطس",
-  sep: "سبتمبر", oct: "أكتوبر", nov: "نوفمبر", dec: "ديسمبر",
+const MONTHS = {
+  ar: {
+    jan: "يناير", feb: "فبراير", mar: "مارس", apr: "أبريل",
+    may: "مايو", jun: "يونيو", jul: "يوليو", aug: "أغسطس",
+    sep: "سبتمبر", oct: "أكتوبر", nov: "نوفمبر", dec: "ديسمبر",
+  },
+  en: {
+    jan: "January", feb: "February", mar: "March", apr: "April",
+    may: "May", jun: "June", jul: "July", aug: "August",
+    sep: "September", oct: "October", nov: "November", dec: "December",
+  },
 };
+const AR_MONTHS = MONTHS.ar;
 
 const pad = (n) => String(n).padStart(2, "0");
 
@@ -52,9 +60,13 @@ const parseDate = (raw) => {
 };
 
 // تاريخ مقروء بالعربية، مع الحفاظ على النص الأصلي لو لم نتعرف على الصيغة
-export const formatDate = (raw) => {
+export const formatDate = (raw, lang = "ar") => {
   const parsed = parseDate(raw);
   if (!parsed) return String(raw || "").trim();
+  if (lang === "en") {
+    const key = Object.keys(MONTHS.ar).find((code) => MONTHS.ar[code] === parsed.month);
+    return `${parsed.day} ${MONTHS.en[key] || parsed.month} ${parsed.year}`;
+  }
   return `${parsed.day} ${parsed.month} ${parsed.year}`;
 };
 

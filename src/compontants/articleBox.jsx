@@ -11,8 +11,11 @@ import {
   categoriesFor,
   filterByCategory,
   labelFor,
+  sectionLabel,
   categoryValues,
 } from "./categories.js";
+import { usePrefs } from "./prefs.jsx";
+import { t } from "./strings.js";
 import {
   excerpt,
   formatDate,
@@ -36,16 +39,11 @@ const LEGACY_CATEGORY_SLUGS = {
   religious: "religious",
 };
 
-const plural = (count, one, few, many) => {
-  if (count === 1) return one;
-  if (count >= 2 && count <= 10) return few;
-  return many;
-};
-
 const ArticleBox = () => {
   const { typeArticle } = useParams();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const { lang } = usePrefs();
   const slug = String(typeArticle || "").toLowerCase();
   const route = COLLECTION_SLUGS[slug];
   const collection = route ? route.collection : "articles";
@@ -108,9 +106,9 @@ const ArticleBox = () => {
     );
   }, [inCategory, search]);
 
-  const sectionHeading = route ? route.heading : "المقالات";
-  const categoryLabel = labelFor(collection, activeCategory);
-  const heading = categoryLabel || (isHome ? "أحدث المقالات" : sectionHeading);
+  const sectionHeading = sectionLabel(collection, lang);
+  const categoryLabel = labelFor(collection, activeCategory, lang);
+  const heading = categoryLabel || (isHome ? t(lang, "latest") : sectionHeading);
 
   const renderCard = (item) => {
     const image = imageOf(item);
@@ -120,7 +118,7 @@ const ArticleBox = () => {
     const tags = categoryValues(item.category)
       .map((value) => {
         const match = categories.find((category) => category.tokens.some((token) => value.includes(token)));
-        return match ? match.label : "";
+        return match ? match.label[lang] || match.label.ar : "";
       })
       .filter((value, index, all) => value && all.indexOf(value) === index)
       .slice(0, 2);
@@ -153,7 +151,7 @@ const ArticleBox = () => {
             </p>
           ) : null}
           <div className="card__meta">
-            <time dateTime={dateTimeAttr(item.date)}>{formatDate(item.date)}</time>
+            <time dateTime={dateTimeAttr(item.date)}>{formatDate(item.date, lang)}</time>
             {item.time ? <span className="card__time">{String(item.time).slice(0, 5)}</span> : null}
           </div>
         </div>
@@ -192,13 +190,10 @@ const ArticleBox = () => {
               <h1 className="feed__title">{heading}</h1>
               <p className="feed__sub">
                 {status === "loading"
-                  ? "جارٍ التحميل…"
-                  : `${visible.length} ${plural(
-                      visible.length,
-                      "مادة",
-                      "مواد",
-                      "مادة"
-                    )}${search ? ` تطابق «${search}»` : ""}`}
+                  ? t(lang, "loading")
+                  : [t(lang, "count", visible.length), search ? t(lang, "matching", search) : ""]
+                      .filter(Boolean)
+                      .join(" · ")}
               </p>
             </div>
           </header>
@@ -219,12 +214,12 @@ const ArticleBox = () => {
             <div className="cards">{visible.map((item) => renderCard(item))}</div>
           ) : (
             <div className="empty">
-              <p className="empty__title">لا توجد نتائج هنا</p>
+              <p className="empty__title">{t(lang, "emptyTitle")}</p>
               <p className="empty__text">
-                {search ? "جرّب كلمة أخرى أو تصفح كل الأقسام." : "لم يُنشر في هذا القسم بعد."}
+                {search ? t(lang, "emptySearch") : t(lang, "emptySection")}
               </p>
               <Link className="empty__link" to={collection === "articles" ? "/" : `/${collection}`}>
-                عرض كل {sectionHeading}
+                {t(lang, "showAll", sectionHeading)}
               </Link>
             </div>
           )}

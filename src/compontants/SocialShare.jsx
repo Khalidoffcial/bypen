@@ -3,13 +3,12 @@ import whatsapp from "../image/apple.png";
 import telegram from "../image/telegram.png";
 import linkedin from "../image/linkedin.png";
 import x from "../image/twitter.png";
+import { usePrefs } from "./prefs.jsx";
+import { t } from "./strings.js";
 
 const LABELS = {
-  facebook: "فيسبوك",
-  twitter: "تويتر",
-  whatsapp: "واتساب",
-  linkedin: "لينكدإن",
-  telegram: "تيليجرام",
+  ar: { facebook: "فيسبوك", twitter: "تويتر", whatsapp: "واتساب", linkedin: "لينكدإن", telegram: "تيليجرام" },
+  en: { facebook: "Facebook", twitter: "Twitter", whatsapp: "WhatsApp", linkedin: "LinkedIn", telegram: "Telegram" },
 };
 
 const ICONS = {
@@ -26,6 +25,8 @@ const SocialShare = ({
   url = "",
   platforms = ["facebook", "twitter", "whatsapp"],
 }) => {
+  const { lang } = usePrefs();
+  const labels = LABELS[lang] || LABELS.ar;
   const safeUrl = url || (typeof window !== "undefined" ? window.location.href : "");
   const safeTitle = String(title || "").trim();
   const message = String(text || "").trim() || safeTitle || "ByPen";
@@ -43,7 +44,7 @@ const SocialShare = ({
   };
 
   return (
-    <div className="socialshared" aria-label="مشاركة المقالة">
+    <div className="socialshared" aria-label={t(lang, "share")}>
       {platforms.map((platform) =>
         shareLinks[platform] ? (
           <a
@@ -52,10 +53,10 @@ const SocialShare = ({
             target="_blank"
             rel="noopener noreferrer"
             className="share-btn"
-            title={`مشاركة على ${LABELS[platform]}`}
+            title={labels[platform]}
           >
             <img src={ICONS[platform]} alt="" />
-            <span>{LABELS[platform]}</span>
+            <span>{labels[platform]}</span>
           </a>
         ) : null
       )}
