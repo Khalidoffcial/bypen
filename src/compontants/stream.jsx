@@ -258,7 +258,11 @@ export const StreamPage = () => {
           </section>
         ) : null}
 
-        <p className="course-note">{t(lang, "streamNote")}</p>
+        <p className="course-note">
+          {lang === "en"
+            ? `The bank is ${bank ? bank.length : 0} real items taken from the library chapters. Which one you see is computed from the clock, not from a database.`
+            : `البنك ${bank ? bank.length : 0} عنصرًا، كلها مواد حقيقية من فصول المكتبة. الاختيار يُحسب من الساعة لا من قاعدة بيانات.`}
+        </p>
       </main>
       <Footer />
     </>
