@@ -15,8 +15,12 @@ import aiAssist from "./ai-assist.js";
 import aiData from "./ai-data.js";
 import aiApi from "./ai-api.js";
 import prompting from "./prompting.js";
+import react from "./react.js";
+import nodeServer from "./node-server.js";
+import servers from "./servers.js";
+import powerBi from "./power-bi.js";
 
-export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks, aiIncome, aiAssist, prompting, aiApi, aiData];
+export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks, aiIncome, aiAssist, prompting, aiApi, aiData, react, nodeServer, servers, powerBi];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
