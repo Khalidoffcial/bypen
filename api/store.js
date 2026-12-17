@@ -290,7 +290,7 @@ const createOrder = (req, res) => {
     return;
   }
   if (phone.length < 10) {
-    res.status(400).json({ ok: false, error: "phone", message: "رقم الواتساب غير مكتمل. اكتبه بالكامل." });
+    res.status(400).json({ ok: false, error: "phone", message: "رقم الهاتف غير مكتمل. اكتبه بالكامل." });
     return;
   }
   const amount = PRICES[book];
@@ -382,7 +382,7 @@ const claimOrder = async (req, res) => {
     res.status(413).json({
       ok: false,
       error: "receipt_big",
-      message: "الملف أكبر من ٣ ميجابايت. صوّر الإيصال بدقة أقل أو أرسله على واتساب.",
+      message: "الملف أكبر من ٣ ميجابايت. صوّر الإيصال بدقة أقل.",
     });
     return;
   }
@@ -392,7 +392,7 @@ const claimOrder = async (req, res) => {
     res.status(409).json({
       ok: false,
       error: "claimed",
-      message: "هذا الكود استُخدم لإيصال من قبل. إن كنت صاحب الطلب ولم يصلك الملف، أرسل الكود على واتساب.",
+      message: "هذا الكود استُخدم لإيصال من قبل. احفظ الكود وتواصل مع صاحب المتجر إن لم يصلك الملف.",
     });
     return;
   }
@@ -735,7 +735,7 @@ const sendFile = async (req, res) => {
     res.status(403).json({
       ok: false,
       error: "token",
-      message: "الرابط غير صالح أو انتهت مدته. اطلب رابطًا جديدًا برسالة على واتساب.",
+      message: "الرابط غير صالح أو انتهت مدته. اطلب رابطًا جديدًا من صاحب المتجر.",
     });
     return;
   }
@@ -746,7 +746,7 @@ const sendFile = async (req, res) => {
       res.status(403).json({
         ok: false,
         error: "revoked",
-        message: "أُلغي هذا الرابط. أرسل كود طلبك على واتساب.",
+        message: "أُلغي هذا الرابط. تواصل مع صاحب المتجر بكود طلبك.",
       });
       return;
     }
@@ -772,7 +772,7 @@ const sendFile = async (req, res) => {
   } else {
     buffer = await readBook(payload.b);
     if (!buffer) {
-      res.status(503).json({ ok: false, error: "missing_file", message: "ملف الكتاب غير متاح على الخادم. أرسله على واتساب." });
+      res.status(503).json({ ok: false, error: "missing_file", message: "ملف الكتاب غير متاح على الخادم الآن." });
       return;
     }
     name = `${payload.b}.epub`;

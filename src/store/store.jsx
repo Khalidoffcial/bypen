@@ -206,7 +206,7 @@ const StoreIndex = () => {
               حسابًا ولا بريدًا.
             </li>
             <li>
-              <strong>اكتب اسمك ورقم واتساب</strong> في خانة الشراء، فيظهر لك المبلغ وكود الطلب.
+              <strong>اكتب اسمك ورقم هاتفك</strong> في خانة الشراء، فيظهر لك المبلغ وكود الطلب.
             </li>
             <li>
               {WALLET.number || INSTAPAY.number ? (
@@ -261,7 +261,7 @@ const StoreIndex = () => {
             },
             {
               q: "هل يمكنني استرجاع المال؟",
-              a: "إن كان الملف لا يفتح عندك أو أرسلت المبلغ ولم يصلك شيء، أرسل رسالة على واتساب بالكود ويُرجَع المبلغ أو يُرسَل الملف مرة أخرى. لا يُرجَع المال بعد تحميل الملف، لأنه نسخة لا تُسترد.",
+              a: "إن كان الملف لا يفتح عندك، أو أرسلت المبلغ ولم يُفتح لك شيء، احفظ كود الطلب وتواصل مع صاحب المتجر به. لا يُرجَع المال بعد تحميل الملف، لأنه نسخة لا تُسترد.",
             },
             {
               q: "هل أستطيع شراء الحزمة بدل كتاب واحد؟",
@@ -316,7 +316,7 @@ const OrderBox = ({ slug, title, price }) => {
       return;
     }
     if (form.phone.replace(/\D/g, "").length < 10) {
-      setError("رقم الواتساب ناقص. اكتبه بالكامل مع مفتاح الشبكة.");
+      setError("رقم الهاتف ناقص. اكتبه بالكامل مع مفتاح الشبكة.");
       return;
     }
     setBusy(true);
@@ -334,7 +334,7 @@ const OrderBox = ({ slug, title, price }) => {
         setStep("pay");
       }
     } catch (fetchError) {
-      setError("تعذّر الوصول إلى الخادم. تحقّق من الاتصال، أو أرسل رسالة واتساب مباشرة.");
+      setError("تعذّر الوصول إلى الخادم. تحقّق من الاتصال وحاول مرة أخرى.");
     } finally {
       setBusy(false);
     }
@@ -350,7 +350,7 @@ const OrderBox = ({ slug, title, price }) => {
       return;
     }
     if (receipt.size > 3000000) {
-      setError("الملف أكبر من ٣ ميجابايت. صوّر الإيصال بدقة أقل، أو أرسله على واتساب.");
+      setError("الملف أكبر من ٣ ميجابايت. صوّر الإيصال بدقة أقل.");
       return;
     }
     setBusy(true);
@@ -369,13 +369,13 @@ const OrderBox = ({ slug, title, price }) => {
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
-        setError(result.message || "تعذّر استلام الإيصال. جرّب مرة أخرى، أو أرسله على واتساب.");
+        setError(result.message || "تعذّر استلام الإيصال. جرّب مرة أخرى.");
       } else {
         setDelivery(result);
         setStep("done");
       }
     } catch (uploadError) {
-      setError("تعذّر رفع الملف. جرّب صورة أصغر، أو أرسله على واتساب.");
+      setError("تعذّر رفع الملف. جرّب صورة أصغر.");
     } finally {
       setBusy(false);
     }
@@ -416,16 +416,10 @@ const OrderBox = ({ slug, title, price }) => {
 
         <div className="st-order__keep">
           <p>
-            مشكلة في الملف أو في الرابط؟ أرسل الكود <strong dir="ltr">{delivery.code}</strong> على
-            واتساب، ويُرسَل لك الملف مباشرة.
+            مشكلة في الملف أو في الرابط؟ احفظ الكود <strong dir="ltr">{delivery.code}</strong>؛
+            هو ما يُستدلّ به على طلبك.
           </p>
         </div>
-
-        {order.wa ? (
-          <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
-            راسلنا على واتساب
-          </a>
-        ) : null}
       </section>
     );
   }
@@ -476,7 +470,7 @@ const OrderBox = ({ slug, title, price }) => {
         </div>
 
         <p className="st-pay__note">
-          إن لم يكن في تطبيق المحفظة خانة ملاحظات، أرسل الكود في رسالة واتساب قبل التحويل أو معه.
+          إن لم يكن في تطبيق المحفظة خانة ملاحظات، اكتب كود الطلب واحتفظ به.
           الكود هو الشيء الوحيد الذي يربط تحويلك بالكتاب.
         </p>
 
@@ -521,24 +515,13 @@ const OrderBox = ({ slug, title, price }) => {
               البيع مفتوح، لكن استلام الإيصال على الموقع غير مفعّل بعد. لا تحوّل الآن: يُفتح
               الاستلام والتحميل عندما يفعّله صاحب المتجر، وتقول هذه الصفحة ذلك وقتها.
             </p>
-            {order.wa ? (
-              <a className="st-btn st-btn--big st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
-                أرسل صورة التحويل على واتساب
-              </a>
-            ) : null}
           </div>
         )}
 
-        {uploadOpen && error && order.wa ? (
-          <a className="st-btn st-btn--wa" href={order.wa} target="_blank" rel="noopener noreferrer">
-            أو أرسل الإيصال على واتساب
-          </a>
-        ) : null}
-
         <div className="st-order__keep">
           <p>
-            احفظ هذا الكود: <strong dir="ltr">{order.code}</strong>. لو أغلقت الصفحة، أرسل الكود
-            على واتساب وستجد طلبك.
+            احفظ هذا الكود: <strong dir="ltr">{order.code}</strong>. لو أغلقت الصفحة، فهو ما يربط
+            طلبك بالكتاب.
           </p>
         </div>
       </section>
@@ -569,7 +552,7 @@ const OrderBox = ({ slug, title, price }) => {
           />
         </label>
         <label className="st-field">
-          <span>رقم واتساب</span>
+          <span>رقم هاتفك</span>
           <input
             type="tel"
             value={form.phone}
@@ -713,7 +696,7 @@ const BookPage = () => {
                 </BuyLink>
               </div>
               <p className="st-book__fine">
-                تدفع بفودافون كاش، ويصلك الكتاب على واتساب بعد مراجعة التحويل.
+                تدفع بفودافون كاش أو إنستاباي، وتحمل الكتاب من صفحة الطلب بعد الإيصال.
               </p>
             </div>
           </div>
@@ -1045,7 +1028,7 @@ const ReleasePage = () => {
           <p className="st-honest st-honest--tight">
             التسليم غير مهيّأ: أضف <code>STORE_SECRET</code> (أي نص طويل عشوائي) و
             <code>BOOKS_DIR</code> (مسار مجلد فيه ملفات EPUB) في Vercel ثم أعد النشر. قبل ذلك
-            أرسل الملف على واتساب من جهازك.
+            أرسل الملف من جهازك بالطريقة التي تختارها.
           </p>
         ) : null}
 
