@@ -5,6 +5,7 @@ import Top from "./top.jsx";
 import Footer from "./footer.jsx";
 import Blocks from "./lessonBlocks.jsx";
 import CodeExample from "./codeExample.jsx";
+import CodeBlock from "./codeBlock.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { TRACKS, trackById, chapterById, label, trackMinutes } from "../learn/index.js";
@@ -321,7 +322,7 @@ export const ChapterPage = () => {
               <p className="lesson__p">{chapter.exercise.task}</p>
               <details className="lesson__answers">
                 <summary>{t(lang, "showAnswer")}</summary>
-                <pre className="lesson__code" dir="ltr">{chapter.exercise.answer}</pre>
+                <CodeBlock>{chapter.exercise.answer}</CodeBlock>
               </details>
             </section>
           ) : null}

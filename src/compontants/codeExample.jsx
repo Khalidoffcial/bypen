@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
+import CodeBlock from "./codeBlock.jsx";
 
 // مثال الفصل: الكود ظاهر دائمًا، والمعاينة لا تُبنى إلا بعد ضغط "شغّل المثال"،
 // فلا تدفع الصفحة ثمن إطار قبل أن يطلبه الزائر.
@@ -31,7 +32,7 @@ const CodeExample = ({ code, note, kind = "html", output = "" }) => {
           </button>
         ) : null}
       </div>
-      <pre className="lesson__code" dir="ltr">{code}</pre>
+      <CodeBlock>{code}</CodeBlock>
       {note ? <p className="chapter__note">{note}</p> : null}
       {running && runnable ? (
         <iframe
@@ -46,7 +47,7 @@ const CodeExample = ({ code, note, kind = "html", output = "" }) => {
           <span className="chapter__label">
             {kind === "prompt" ? t(lang, "expectedReply") : t(lang, "output")}
           </span>
-          <pre className="lesson__code" dir="ltr">{output}</pre>
+          <CodeBlock>{output}</CodeBlock>
         </div>
       ) : null}
     </section>

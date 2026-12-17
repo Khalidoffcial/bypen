@@ -1,5 +1,6 @@
 import React from "react";
 import { t } from "./strings.js";
+import CodeBlock from "./codeBlock.jsx";
 
 // عرض كتل الدرس: فقرة، عنوان، قائمة، كود، أمثلة مزدوجة، تمرين، حل، ملاحظة.
 // يستخدمه مسار الدورات القصيرة ومسار مكتبة المراجع.
@@ -9,7 +10,7 @@ const Blocks = ({ blocks, dir, lang }) => (
       const key = `${block.kind}-${index}`;
       if (block.kind === "h") return <h3 className="lesson__h" key={key}>{block.text}</h3>;
       if (block.kind === "p") return <p className="lesson__p" key={key}>{block.text}</p>;
-      if (block.kind === "code") return <pre className="lesson__code" dir="ltr" key={key}>{block.text}</pre>;
+      if (block.kind === "code") return <CodeBlock key={key}>{block.text}</CodeBlock>;
       if (block.kind === "list")
         return (
           <ul className="lesson__list" key={key}>
