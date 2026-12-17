@@ -31,7 +31,7 @@ const LearnTracksTeaser = () => {
           </h2>
         </div>
         <Link className="panel__more" to="/learn">
-          {t(lang, "allCheatsheets")}
+          {t(lang, "allTracks")}
         </Link>
       </div>
       <ul className="tracks-strip">
