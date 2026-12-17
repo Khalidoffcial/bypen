@@ -6,6 +6,7 @@ import Footer from "./footer.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { COURSES, courseById, lessonById, courseMinutes, label } from "./courseData.js";
+import LessonVideo from "./lessonVideo.jsx";
 
 // تقدّم الزائر يُحفظ في متصفحه فقط، ولا يُرسل إلى أي مكان.
 const STORAGE_KEY = "bypen.courses.progress";
@@ -307,6 +308,8 @@ export const CoursePage = () => {
             <p className="lesson__meta">{t(lang, "courseMinutes", lesson.minutes)}</p>
 
             <Blocks blocks={lesson.blocks} dir={contentDir} lang={contentLang} />
+
+            <LessonVideo video={lesson.video} />
 
             <div className="lesson__done">
               {state.done.includes(lesson.id) ? (

@@ -14,6 +14,7 @@ export const COURSES = [
     lessons: [
       {
         id: "what-is-programming",
+        video: { id: "LdJbP0NbFRw", title: "إزاي تتعلم برمجة", channel: "Elzero Web School" },
         minutes: 7,
         title: { ar: "ما هي البرمجة؟", en: "What programming is" },
         blocks: [
@@ -58,6 +59,7 @@ export const COURSES = [
       },
       {
         id: "conditions",
+        video: { id: "cFjj7wW6wro", title: "Learn JavaScript In Arabic #12 - Control Flow - If, Else If, Else Conditions", channel: "Elzero Web School" },
         minutes: 8,
         title: { ar: "الشروط والقرارات", en: "Conditions and decisions" },
         blocks: [
@@ -78,6 +80,7 @@ export const COURSES = [
       },
       {
         id: "loops",
+        video: { id: "TB3etBAfGrk", title: "For Loop - JavaScript Tutorial for Beginners", channel: "nexTRIE" },
         minutes: 8,
         title: { ar: "الحلقات والتكرار", en: "Loops and repetition" },
         blocks: [
@@ -96,6 +99,7 @@ export const COURSES = [
       },
       {
         id: "functions",
+        video: { id: "N8ap4k_1QEQ", title: "JavaScript Functions", channel: "Programming with Mosh" },
         minutes: 9,
         title: { ar: "الدوال", en: "Functions" },
         blocks: [
@@ -115,6 +119,7 @@ export const COURSES = [
       },
       {
         id: "arrays-and-project",
+        video: { id: "uqm7DHP0Aqc", title: "JavaScript Arrays Tutorials", channel: "TechTalk with Bill" },
         minutes: 11,
         title: { ar: "المصفوفات ومشروع صغير", en: "Arrays and a small project" },
         blocks: [
@@ -147,6 +152,7 @@ export const COURSES = [
     lessons: [
       {
         id: "greetings",
+        video: { id: "f59Qen3NXJg", title: "Greetings and Introductions for Beginners (A1-A2)", channel: "Englishify" },
         minutes: 7,
         title: { ar: "التحية والتعريف بالنفس", en: "Hello: greetings and introductions" },
         blocks: [
@@ -231,6 +237,7 @@ export const COURSES = [
       },
       {
         id: "present-simple",
+        video: { id: "Z19NAX_gWxI", title: "Learn English Tenses: PRESENT SIMPLE", channel: "Learn English with Rebecca · engVid" },
         minutes: 9,
         title: { ar: "المضارع البسيط والروتين اليومي", en: "Present simple: your daily routine" },
         blocks: [

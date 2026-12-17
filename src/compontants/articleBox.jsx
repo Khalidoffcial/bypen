@@ -11,6 +11,7 @@ import OnThisDay from "./onThisDay.jsx";
 import PoetryOfDay from "./poetryOfDay.jsx";
 import { CoursesTeaser } from "./courses.jsx";
 import Sponsored from "./sponsored.jsx";
+import { coverFor } from "./covers.js";
 import { on, off } from "./eventBus";
 import {
   COLLECTION_SLUGS,
@@ -117,7 +118,9 @@ const ArticleBox = () => {
   const heading = categoryLabel || (isHome ? t(lang, "latest") : sectionHeading);
 
   const renderCard = (item) => {
-    const image = imageOf(item);
+    const own = imageOf(item);
+    const assigned = own ? null : coverFor(item, categoryValues(item.category));
+    const image = own || (assigned ? assigned.src : "");
     const isPost = collection === "posts";
     const body = isPost ? excerpt(item.content, 220) : excerpt(item.descrip, 165);
     const title = String(item.title || "").trim();

@@ -5,8 +5,9 @@ import Top from "./top";
 import Footer from "./footer.jsx";
 import SocialShare from "./SocialShare.jsx";
 import Sponsored from "./sponsored.jsx";
+import { coverFor } from "./covers.js";
 import ArticleDAO from "./Dao.js";
-import { categoriesFor } from "./categories.js";
+import { categoriesFor, categoryValues } from "./categories.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import {
@@ -73,7 +74,9 @@ const Articlereading = () => {
   const description =
     (article && article.descrip ? String(article.descrip).trim() : "") ||
     plainText(article && article.content).slice(0, 160);
-  const imageUrl = imageOf(article);
+  const ownImage = imageOf(article);
+  const assignedCover = ownImage ? null : coverFor(article, categoryValues(article && article.category));
+  const imageUrl = ownImage || (assignedCover ? assignedCover.large : "");
   const canonicalUrl = `${SITE_URL}/Articles/${articleId}`;
   const pageTitle = title ? `${title} | ByPen` : SITE_TITLE;
   const lang = isArabic(`${title} ${description}`) ? "ar" : "en";
@@ -169,6 +172,14 @@ const Articlereading = () => {
               {imageUrl ? (
                 <figure className="article__cover">
                   <img src={imageUrl} alt={title} />
+                  {assignedCover ? (
+                    <figcaption className="article__credit">
+                      {t(uiLang, "coverCredit")}{" "}
+                      <a href={assignedCover.page} target="_blank" rel="noopener noreferrer">
+                        Wikimedia Commons
+                      </a>
+                    </figcaption>
+                  ) : null}
                 </figure>
               ) : null}
 

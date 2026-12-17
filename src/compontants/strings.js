@@ -83,6 +83,9 @@ export const STRINGS = {
     sponsoredTitle: "مساحة إعلانية",
     sponsoredBody: "هذه المساحة متاحة للإعلان على ByPen.",
     sponsoredCta: "أعلن هنا",
+    coverCredit: "صورة الغلاف من",
+    lessonVideo: "فيديو الدرس",
+    playVideo: "تشغيل الفيديو",
   },
   en: {
     home: "Home",
@@ -167,6 +170,9 @@ export const STRINGS = {
     sponsoredTitle: "Advertising space",
     sponsoredBody: "This space is available for advertising on ByPen.",
     sponsoredCta: "Advertise here",
+    coverCredit: "Cover image from",
+    lessonVideo: "Lesson video",
+    playVideo: "Play video",
   },
 };
 
