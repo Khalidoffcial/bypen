@@ -11,8 +11,9 @@ import sql from "./sql.js";
 import security from "./security.js";
 import aiRisks from "./ai-risks.js";
 import aiIncome from "./ai-income.js";
+import aiAssist from "./ai-assist.js";
 
-export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks, aiIncome];
+export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks, aiIncome, aiAssist];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
