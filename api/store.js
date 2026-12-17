@@ -101,6 +101,33 @@ const unseal = (buffer) => {
   return Buffer.concat([decipher.update(body), decipher.final()]);
 };
 
+// القراءة بالمفتاح من المسار المحدد، دون نشر رابط الملف أو الاعتماد على كاشه.
+const readBlobBytes = async (pathname) => {
+  const { get } = await blobSdk();
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  try {
+    const result = await get(pathname, { access: "private", token, useCache: false });
+    if (result?.statusCode === 200) return Buffer.from(await new Response(result.stream).arrayBuffer());
+  } catch (error) {
+    /* توافق مع مخزن عام قديم */
+  }
+  try {
+    const result = await get(pathname, { access: "public", token });
+    if (result?.statusCode === 200) return Buffer.from(await new Response(result.stream).arrayBuffer());
+  } catch (error) {
+    /* الملف غير متاح */
+  }
+  return null;
+};
+
+const parseRecord = (bytes) => {
+  try {
+    return bytes ? JSON.parse(bytes.toString("utf8")) : null;
+  } catch (error) {
+    return null;
+  }
+};
+
 const storage = {
   // سجل الطلب فيه اسم المشتري ورقمه ومسار إيصاله، فلا يُكتب مقروءًا على رابط:
   // يمرّ بالختم نفسه الذي يمرّ به الإيصال والكتاب.
@@ -112,29 +139,22 @@ const storage = {
 
   async getJson(name) {
     // الجديد مختوم؛ والقديم (لو وُجد) يُقرأ كما هو حتى لا يضيع سجل قديم.
-    const sealed = await this.readFile(name);
-    if (sealed) {
-      try {
-        return JSON.parse(sealed.toString("utf8"));
-      } catch (error) {
-        return null;
-      }
-    }
     if (localDir()) {
+      const sealed = await this.readFile(name);
+      if (sealed) return parseRecord(sealed);
       try {
-        return JSON.parse(await fsp.readFile(path.join(localDir(), name), "utf8"));
+        return parseRecord(await fsp.readFile(path.join(localDir(), name)));
       } catch (error) {
         return null;
       }
     }
-    // السجل مكتوب تحت اسم ثابت، فطلبه يحتاج معرفة رابطه: نستخدم list بالبادئة.
-    const { list } = await blobSdk();
-    const { blobs } = await list({ prefix: name, token: process.env.BLOB_READ_WRITE_TOKEN, limit: 10 });
-    const row = blobs.find((blob) => blob.pathname === name) || blobs[0];
-    if (!row) return null;
-    const response = await fetch(row.url, { cache: "no-store" });
-    if (!response.ok) return null;
-    return response.json();
+    const bytes = await readBlobBytes(name);
+    if (!bytes) return null;
+    try {
+      return parseRecord(unseal(bytes));
+    } catch (error) {
+      return parseRecord(bytes);
+    }
   },
 
   // كل ملف حساس يُخزَّن مشفّرًا. المحاولة الأولى private (لا رابط عام أصلًا)،
@@ -191,16 +211,15 @@ const storage = {
     const out = [];
     for (const row of blobs) {
       try {
-        const response = await fetch(row.url, { cache: "no-store" });
-        if (!response.ok) continue;
-        const bytes = Buffer.from(await response.arrayBuffer());
-        let text;
+        const bytes = await readBlobBytes(row.pathname);
+        if (!bytes) continue;
+        let record;
         try {
-          text = unseal(bytes).toString("utf8");
+          record = parseRecord(unseal(bytes));
         } catch (error) {
-          text = bytes.toString("utf8");
+          record = parseRecord(bytes);
         }
-        out.push(JSON.parse(text));
+        if (record) out.push(record);
       } catch (error) {
         /* صفّ تالف لا يُسقط القائمة */
       }
@@ -216,22 +235,10 @@ const storage = {
         return null;
       }
     }
-    const { get, list } = await blobSdk();
+    const bytes = await readBlobBytes(pathname);
+    if (!bytes) return null;
     try {
-      const result = await get(pathname, { access: "private", token: process.env.BLOB_READ_WRITE_TOKEN });
-      const chunks = [];
-      for await (const chunk of result.stream) chunks.push(Buffer.from(chunk));
-      return unseal(Buffer.concat(chunks));
-    } catch (error) {
-      /* ليس خاصًا: نجرّب العام ثم نفكّ الختم */
-    }
-    try {
-      const { blobs } = await list({ prefix: pathname, token: process.env.BLOB_READ_WRITE_TOKEN, limit: 10 });
-      const row = blobs.find((blob) => blob.pathname === pathname);
-      if (!row) return null;
-      const response = await fetch(row.url, { cache: "no-store" });
-      if (!response.ok) return null;
-      return unseal(Buffer.from(await response.arrayBuffer()));
+      return unseal(bytes);
     } catch (error) {
       return null;
     }

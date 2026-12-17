@@ -48,6 +48,7 @@ function App() {
         <Route path='/tools/cv' element={<CvEditor />} />
         <Route path='/tools/portfolio' element={<PortfolioEditor />} />
         <Route path='/cv/:id' element={<CvView />} />
+        <Route path='/portfolio/:id' element={<PortfolioView />} />
         <Route path='/p/:id' element={<PortfolioView />} />
         <Route path='/search' element={<SearchPage />} />
         {/* المتجر: صفحة الإصدار قبل /store/:slug، وإلا أخذها المسار العام. */}

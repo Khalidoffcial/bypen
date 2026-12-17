@@ -16,12 +16,14 @@ import path from "node:path";
 
 const SITE = "https://bypen.vercel.app";
 const TTL_DAYS = 180;
-const ROUTE = { cv: "/cv/", portfolio: "/p/" };
+const ROUTE = { cv: "/cv/", portfolio: "/portfolio/" };
 const MAX_IMAGES = 8;
 const MAX_IMAGE_BYTES = 1_500_000;
 const MAX_RECORD_CHARS = 80_000;
 const ID_PATTERN = /^[A-Za-z0-9_-]{16,40}$/;
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+
+const assetUrl = (pathname) => `/api/share?asset=${encodeURIComponent(pathname)}`;
 
 const token = () => process.env.BLOB_READ_WRITE_TOKEN || "";
 const localDir = () => process.env.SHARE_LOCAL_DIR || "";
@@ -54,18 +56,16 @@ const storage = {
       const target = path.join(localDir(), pathname);
       await fs.mkdir(path.dirname(target), { recursive: true });
       await fs.writeFile(target, body);
-      // رابط نسبي: المتصفح يحلّه على أصل الخادم الذي يقدّم الصفحة (اختبار محلي فقط).
-      return { url: `/api/share?asset=${encodeURIComponent(pathname)}`, pathname };
+      return;
     }
     const { put } = await blobSdk();
-    const result = await put(pathname, body, {
-      access: "public",
+    await put(pathname, body, {
+      access: "private",
       contentType,
       addRandomSuffix: false,
       allowOverwrite: true,
       token: token(),
     });
-    return { url: result.url, pathname: result.pathname || pathname };
   },
 
   async list(prefix) {
@@ -83,7 +83,7 @@ const storage = {
           const full = path.join(dir, entry.name);
           const relative = `${base}${entry.name}`;
           if (entry.isDirectory()) await walk(full, `${relative}/`);
-          else rows.push({ pathname: relative, url: `/api/share?asset=${encodeURIComponent(relative)}` });
+          else rows.push({ pathname: relative, url: assetUrl(relative) });
         }
       };
       await walk(root, prefix);
@@ -97,17 +97,19 @@ const storage = {
   async get(pathname) {
     if (localDir()) {
       try {
-        return await fs.readFile(path.join(localDir(), pathname), "utf8");
+        return { bytes: await fs.readFile(path.join(localDir(), pathname)) };
       } catch (error) {
+        if (error.code !== "ENOENT") throw error;
         return null;
       }
     }
-    const rows = await storage.list(pathname);
-    const row = rows.find((item) => item.pathname === pathname);
-    if (!row) return null;
-    const response = await fetch(row.url, { cache: "no-store" });
-    if (!response.ok) return null;
-    return response.text();
+    const { get } = await blobSdk();
+    const result = await get(pathname, { access: "private", token: token(), useCache: false });
+    if (result?.statusCode !== 200) return null;
+    return {
+      bytes: Buffer.from(await new Response(result.stream).arrayBuffer()),
+      contentType: result.blob.contentType,
+    };
   },
 
   async remove(urls) {
@@ -221,11 +223,11 @@ const decodeImage = (value) => {
 const recordPath = (id) => `share/${id}/record.json`;
 
 const findRecord = async (id) => {
-  const text = await storage.get(recordPath(id));
-  if (!text) return null;
+  const file = await storage.get(recordPath(id));
+  if (!file) return null;
   let record = null;
   try {
-    record = JSON.parse(text);
+    record = JSON.parse(file.bytes.toString("utf8"));
   } catch (error) {
     return null;
   }
@@ -298,14 +300,16 @@ const create = async (req, res) => {
   const expiresAt = new Date(Date.now() + TTL_DAYS * 86400000).toISOString();
 
   for (const upload of uploads) {
-    const stored = await storage.put(`share/${id}/${upload.slot}.jpg`, upload.buffer, upload.contentType);
+    const pathname = `share/${id}/${upload.slot}.jpg`;
+    await storage.put(pathname, upload.buffer, upload.contentType);
+    const url = assetUrl(pathname);
     if (kind === "cv") {
-      data.images[upload.slot] = stored.url;
+      data.images[upload.slot] = url;
     } else if (upload.slot === "photo") {
-      data.images.photo = stored.url;
+      data.images.photo = url;
     } else if (upload.slot.startsWith("project-")) {
       const index = Number(upload.slot.slice(8));
-      if (Number.isInteger(index) && data.projects[index]) data.projects[index].image = stored.url;
+      if (Number.isInteger(index) && data.projects[index]) data.projects[index].image = url;
     }
   }
 
@@ -365,19 +369,37 @@ const read = async (req, res) => {
 };
 
 const asset = async (req, res) => {
-  // للاختبار المحلي وحده: في الإنتاج تُقدَّم الصور من نطاق Vercel Blob مباشرة.
-  if (!localDir()) return json(res, 404, { error: "not_found" });
-  const name = str(req.query && req.query.asset, 200);
-  if (!name || name.includes("..")) return json(res, 400, { error: "bad_asset" });
-  try {
-    const buffer = await fs.readFile(path.join(localDir(), name));
-    res.setHeader("content-type", name.endsWith(".json") ? "application/json; charset=utf-8" : "image/jpeg");
-    res.setHeader("cache-control", "no-store");
-    res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
-    return res.status(200).send(buffer);
-  } catch (error) {
+  // لا نمرّر مسارًا عشوائيًا للمخزن: الصورة يجب أن تكون ضمن سجل مشاركة حيّ.
+  const name = req.query && req.query.asset;
+  const match = typeof name === "string" && /^share\/([A-Za-z0-9_-]{16,40})\/[A-Za-z0-9-]{1,24}\.jpg$/.exec(name);
+  if (!match) return json(res, 400, { error: "bad_asset" });
+
+  const record = await findRecord(match[1]);
+  if (!record) return json(res, 404, { error: "not_found" });
+  if (record.expiresAt && new Date(record.expiresAt).getTime() < Date.now()) {
+    await purge(record);
+    return json(res, 410, { error: "expired" });
+  }
+  const links = Object.values(record.data?.images || {});
+  for (const project of record.data?.projects || []) links.push(project.image);
+  if (!links.includes(assetUrl(name))) return json(res, 404, { error: "not_found" });
+
+  const file = await storage.get(name);
+  if (!file) return json(res, 404, { error: "not_found" });
+  let contentType = file.contentType;
+  if (localDir()) {
+    contentType = "image/jpeg";
+    if (file.bytes[0] === 0x89 && file.bytes.toString("ascii", 1, 4) === "PNG") contentType = "image/png";
+    if (file.bytes.toString("ascii", 8, 12) === "WEBP") contentType = "image/webp";
+  }
+  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
     return json(res, 404, { error: "not_found" });
   }
+  res.setHeader("content-type", contentType);
+  res.setHeader("x-content-type-options", "nosniff");
+  res.setHeader("cache-control", "no-store");
+  res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+  return res.status(200).send(file.bytes);
 };
 
 export default async function handler(req, res) {
