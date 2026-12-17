@@ -399,6 +399,48 @@ const revokeOrder = async (req, res) => {
   res.status(200).json({ ok: true, code, status: "revoked" });
 };
 
+// ------------------------------------------------------------ رفع الكتب
+
+// يُستخدم مرة عند التجهيز: يرفع ملفات EPUB إلى Blob، فيعمل التسليم بلا قرص ولا
+// مستودع عام. مفتوح بالمفتاح نفسه، ولا يقبل إلا ملفات EPUB.
+const seedBook = async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ ok: false, error: "method" });
+    return;
+  }
+  if (!secret() || !storageConfigured()) {
+    res.status(503).json({ ok: false, error: "not_configured", message: "التخزين أو المفتاح غير مهيّأ بعد." });
+    return;
+  }
+  const body = readBody(req);
+  const a = Buffer.from(String(body.key || ""));
+  const b = Buffer.from(secret());
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    res.status(401).json({ ok: false, error: "key", message: "المفتاح غير صحيح." });
+    return;
+  }
+  const slug = clean(body.slug, 40);
+  if (!PRICES[slug] || slug === BUNDLE.slug) {
+    res.status(400).json({ ok: false, error: "book", message: "اختر كتابًا واحدًا (لا الحزمة)." });
+    return;
+  }
+  const base64 = String((body.file && body.file.data) || "").replace(/^data:[^;]+;base64,/, "");
+  let buffer;
+  try {
+    buffer = Buffer.from(base64, "base64");
+  } catch (error) {
+    res.status(400).json({ ok: false, error: "file", message: "تعذّر قراءة الملف." });
+    return;
+  }
+  if (buffer.length < 1000 || buffer.slice(0, 2).toString() !== "PK") {
+    res.status(400).json({ ok: false, error: "file", message: "هذا ليس ملف EPUB صالحًا." });
+    return;
+  }
+  const savedPath = await storage.putFile(`books/${slug}.epub`, buffer, "application/epub+zip");
+  res.setHeader("cache-control", "no-store");
+  res.status(200).json({ ok: true, slug, path: savedPath, bytes: buffer.length });
+};
+
 // ---------------------------------------------------------------- التسليم
 
 // لا تُحفظ ملفات الكتب في هذا المستودع لأنه عام، وأي ملف فيه يُصبح متاحًا للجميع،
@@ -409,7 +451,26 @@ const bookDirs = () => {
   return dir.split(",").map((item) => item.trim()).filter(Boolean);
 };
 
-const readBook = (slug) => {
+// مصدر الملف: قرص خاص (BOOKS_DIR) إن وُجد، ثم Vercel Blob. على Vercel لا يوجد
+// قرص دائم، فBlob هو المصدر الذي يعمل في الإنتاج. رابطه لا يُعرض لأحد: الخادم
+// يقرأه ويرسله بعد التحقق من الرمز، فلا يصير الكتاب متاحًا بلا دفع.
+const readBookFromBlob = async (slug) => {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+  try {
+    const { list } = await blobSdk();
+    const name = `books/${slug}.epub`;
+    const { blobs } = await list({ prefix: name, token: process.env.BLOB_READ_WRITE_TOKEN, limit: 10 });
+    const row = blobs.find((blob) => blob.pathname === name);
+    if (!row) return null;
+    const response = await fetch(row.url, { cache: "no-store" });
+    if (!response.ok) return null;
+    return Buffer.from(await response.arrayBuffer());
+  } catch (error) {
+    return null;
+  }
+};
+
+const readBook = async (slug) => {
   const file = `${slug}.epub`;
   for (const dir of bookDirs()) {
     try {
@@ -419,7 +480,7 @@ const readBook = (slug) => {
       /* مسار غير موجود: نجرّب التالي */
     }
   }
-  return null;
+  return readBookFromBlob(slug);
 };
 
 const CRC_TABLE = (() => {
@@ -506,10 +567,14 @@ const sendFile = async (req, res) => {
   let buffer;
   let name;
   if (payload.b === BUNDLE.slug) {
-    const entries = CATALOG.map((book) => {
-      const data = readBook(book.slug);
-      return data ? { name: `${book.title.replace(/[\\/:*?"<>|]/g, "-")}.epub`, data } : null;
-    }).filter(Boolean);
+    const entries = (
+      await Promise.all(
+        CATALOG.map(async (book) => {
+          const data = await readBook(book.slug);
+          return data ? { name: `${book.title.replace(/[\\/:*?"<>|]/g, "-")}.epub`, data } : null;
+        })
+      )
+    ).filter(Boolean);
     if (entries.length !== CATALOG.length) {
       res.status(503).json({ ok: false, error: "missing_files", message: "ملفات الحزمة غير متاحة على الخادم." });
       return;
@@ -518,7 +583,7 @@ const sendFile = async (req, res) => {
     name = "bypen-books.zip";
     res.setHeader("content-type", "application/zip");
   } else {
-    buffer = readBook(payload.b);
+    buffer = await readBook(payload.b);
     if (!buffer) {
       res.status(503).json({ ok: false, error: "missing_file", message: "ملف الكتاب غير متاح على الخادم. أرسله على واتساب." });
       return;
@@ -539,6 +604,7 @@ export default async function handler(req, res) {
     if (action === "claim") return await claimOrder(req, res);
     if (action === "release") return createRelease(req, res);
     if (action === "revoke") return await revokeOrder(req, res);
+    if (action === "seed") return await seedBook(req, res);
     if (action === "file") return await sendFile(req, res);
     if (action === "state") {
       res.setHeader("cache-control", "no-store");

@@ -769,6 +769,9 @@ const ReleasePage = () => {
   const [busy, setBusy] = useState(false);
   const [revokeForm, setRevokeForm] = useState({ code: "" });
   const [revokeNote, setRevokeNote] = useState("");
+  const [seedSlug, setSeedSlug] = useState("programming");
+  const [seedFile, setSeedFile] = useState(null);
+  const [seedNote, setSeedNote] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -820,6 +823,32 @@ const ReleasePage = () => {
       setRevokeNote(data.ok ? `أُلغي الرابط: ${data.code}` : data.message || "تعذّر الإلغاء.");
     } catch (error) {
       setRevokeNote("تعذّر الوصول إلى الخادم.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // رفع ملفات الكتب مرة واحدة إلى التخزين، فيعمل رابط التحميل بلا قرص ولا مستودع
+  // عام. الملف الواحد يُرفع بمفتاحه، والاسم يحدد أي كتاب هو.
+  const seed = async (event) => {
+    event.preventDefault();
+    setSeedNote("");
+    if (!seedFile) {
+      setSeedNote("اختر ملف EPUB أولًا.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const dataUrl = await readFile(seedFile);
+      const response = await fetch("/api/store?a=seed", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: form.key, slug: seedSlug, file: { type: "application/epub+zip", data: dataUrl } }),
+      });
+      const data = await response.json();
+      setSeedNote(data.ok ? `رُفع: ${data.slug} (${Math.round(data.bytes / 1024)} كيلوبايت)` : data.message || "تعذّر الرفع.");
+    } catch (error) {
+      setSeedNote("تعذّر رفع الملف. جرّب ملفًا أصغر.");
     } finally {
       setBusy(false);
     }
@@ -906,6 +935,38 @@ const ReleasePage = () => {
             ألغِ الرابط
           </button>
           {revokeNote ? <p className="st-form__note">{revokeNote}</p> : null}
+        </form>
+
+        <form className="st-form st-form--release st-form--revoke" onSubmit={seed} noValidate>
+          <p className="st-form__note">
+            رفع ملفات الكتب إلى التخزين (مرة واحدة عند التجهيز): اختر الكتاب وملف EPUB الخاص به،
+            فيصير رابط التحميل يسلّم الملف فعليًا. لا يقبل الملفات إلا بالمفتاح أعلاه.
+          </p>
+          <label className="st-field">
+            <span>الكتاب</span>
+            <select value={seedSlug} onChange={(event) => setSeedSlug(event.target.value)}>
+              {BOOKS.map((item) => (
+                <option value={item.slug} key={item.slug}>
+                  {item.title}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="st-field">
+            <span>ملف EPUB</span>
+            <input
+              type="file"
+              accept="application/epub+zip"
+              onChange={(event) => {
+                setSeedNote("");
+                setSeedFile(event.target.files && event.target.files[0] ? event.target.files[0] : null);
+              }}
+            />
+          </label>
+          <button className="st-btn st-btn--ghost" type="submit" disabled={busy}>
+            ارفع الملف
+          </button>
+          {seedNote ? <p className="st-form__note">{seedNote}</p> : null}
         </form>
 
         {result ? (
