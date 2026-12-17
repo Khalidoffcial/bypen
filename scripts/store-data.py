@@ -14,9 +14,9 @@ OUT = "src/store/books.js"
 
 # ملفات EPUB كما وصلت، باسم كل كتاب.
 FILES = {
-    "programming": "programming-b3195ce2.epub",
-    "ai": "ai-cbc425df.epub",
-    "networking": "networking-358425fe.epub",
+    "programming": "programming-1e5de732.epub",
+    "ai": "ai-67b5a5ad.epub",
+    "networking": "networking-d76da4a9.epub",
     "interview": "1-interview-8949ef46.epub",
     "cv": "2-cv-7a639237.epub",
     "first-90-days": "3-first-90-days-b0374e11.epub",
@@ -24,6 +24,9 @@ FILES = {
     "freelance-egypt": "العمل-الحر-من-مصر-aa4b49c0.epub",
     "english-interviews": "الإنجليزية-للمقابلات-e96ec6a4.epub",
     "remote-jobs": "التقديم-للوظائف-عن-بعد-e83973b3.epub",
+    "excel": "excel-6b29c1b4.epub",
+    "security": "security-73046d47.epub",
+    "prompting": "prompting-7be7d0a3.epub",
 }
 
 # أي فصل يُعرض كمعاينة: الكتب التقنية من أول فصل، والمهنية من الفصل الأول بعد المقدمة.
@@ -31,6 +34,7 @@ SAMPLE_INDEX = {
     "programming": 1, "ai": 1, "networking": 1,
     "interview": 2, "cv": 2, "first-90-days": 2, "salary": 2,
     "freelance-egypt": 2, "english-interviews": 2, "remote-jobs": 2,
+    "excel": 1, "security": 1, "prompting": 1,
 }
 
 SKIP_TOC = ("صفحة العنوان", "حقوق النشر")
