@@ -131,8 +131,10 @@ const main = async () => {
     return ha < hb ? -1 : ha > hb ? 1 : 0;
   });
 
+  // نسخة موقّعة: لو أضاف الإنسان ملفات جديدة، الزائر الذي خزّن البنك القديم يستبدله.
+  const version = crypto.createHash("sha1").update(JSON.stringify(ranked)).digest("hex").slice(0, 12);
   fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, "stream.json"), JSON.stringify(ranked), "utf8");
+  fs.writeFileSync(path.join(outDir, "stream.json"), JSON.stringify({ version, items: ranked }), "utf8");
   const counts = bank.reduce((acc, item) => ({ ...acc, [item.type]: (acc[item.type] || 0) + 1 }), {});
   console.log(`stream bank: ${ranked.length} items (${handCount} hand-added)`, JSON.stringify(counts));
 };

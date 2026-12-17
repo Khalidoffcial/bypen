@@ -23,31 +23,42 @@ export const useStreamBank = () => {
   useEffect(() => {
     if (bank) return;
     let alive = true;
-    const apply = (data) => {
-      if (!alive || !Array.isArray(data) || !data.length) return;
-      memory = data;
-      setBank(data);
+    const accept = (items, version) => {
+      if (!alive || !Array.isArray(items) || !items.length) return;
+      memory = items;
+      setBank(items);
+      try {
+        window.localStorage.setItem("bypen.stream.bank", JSON.stringify(items));
+        if (version) window.localStorage.setItem("bypen.stream.version", version);
+      } catch (error) {
+        /* التخزين ممتلئ أو محجوب: لا يهم */
+      }
     };
+
+    let cached = null;
     try {
-      const raw = window.localStorage.getItem(CACHE_KEY);
-      if (raw) apply(JSON.parse(raw));
+      const raw = window.localStorage.getItem("bypen.stream.bank");
+      cached = raw ? JSON.parse(raw) : null;
     } catch (error) {
-      /* لا شيء: نقرأ الملف */
+      cached = null;
     }
-    if (!memory) {
-      fetch("/content/stream.json")
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data) => {
-          if (!Array.isArray(data) || !data.length) return;
-          try {
-            window.localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-          } catch (error) {
-            /* التخزين ممتلئ: لا يهم */
-          }
-          apply(data);
-        })
-        .catch(() => {});
-    }
+
+    // نقرأ الملف دائمًا: البنك القديم في التخزين لا يمنع تحديثه بعد إضافة عناصر.
+    fetch("/content/stream.json")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const items = Array.isArray(data) ? data : data && data.items;
+        const version = Array.isArray(data) ? "" : data && data.version;
+        if (!Array.isArray(items) || !items.length) {
+          if (cached) accept(cached, null);
+          return;
+        }
+        accept(items, version);
+      })
+      .catch(() => {
+        if (cached) accept(cached, null);
+      });
+
     return () => {
       alive = false;
     };
