@@ -10,7 +10,7 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "public", "content");
-const TRACK_IDS = ["html", "css", "javascript", "python", "ai", "networking"];
+const TRACK_IDS = ["html", "css", "javascript", "python", "ai", "networking", "excel"];
 
 const importTrack = async (id) => {
   const source = path.join(root, "src", "learn", `${id}.js`);
