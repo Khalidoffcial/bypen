@@ -401,42 +401,57 @@ const OrderBox = ({ slug, title, price }) => {
   };
 
   if (step === "done" && delivery) {
+    const ready = Boolean(delivery.url);
     return (
       <section className="st-order st-order--pay" id="buy" aria-labelledby="st-done-title">
         <div className="st-order__head">
           <p className="st-order__eyebrow">الخطوة الثالثة</p>
           <h2 className="st-order__title" id="st-done-title">
-            تم استلام إيصالك، والتحميل مفتوح الآن
+            {ready ? "الطلب مُصدَر، والرابط جاهز" : "وصل إيصالك، والطلب عند المراجعة"}
           </h2>
           <p className="st-order__sub">
             {delivery.code} · الكتاب: {order.book.title}
           </p>
         </div>
 
-        <div className="st-pay">
-          <div className="st-pay__row st-pay__row--code">
-            <span className="st-pay__label">رابط التحميل (صالح {delivery.days} يومًا)</span>
-            <span className="st-pay__value st-pay__value--code" dir="ltr">
-              {delivery.url}
-            </span>
-            <Copy text={delivery.url} label="انسخ الرابط" />
-          </div>
-        </div>
+        {ready ? (
+          <>
+            <div className="st-pay">
+              <div className="st-pay__row st-pay__row--code">
+                <span className="st-pay__label">رابط التحميل (صالح {delivery.days} يومًا)</span>
+                <span className="st-pay__value st-pay__value--code" dir="ltr">
+                  {delivery.url}
+                </span>
+                <Copy text={delivery.url} label="انسخ الرابط" />
+              </div>
+            </div>
 
-        <a className="st-btn st-btn--big" href={delivery.url}>
-          حمّل الملف الآن
-        </a>
+            <a className="st-btn st-btn--big" href={delivery.url}>
+              حمّل الملف الآن
+            </a>
+          </>
+        ) : (
+          <div className="st-pay">
+            <div className="st-pay__row st-pay__row--code">
+              <span className="st-pay__label">كود الطلب</span>
+              <span className="st-pay__value st-pay__value--code" dir="ltr">
+                {delivery.code}
+              </span>
+              <Copy text={delivery.code} label="انسخ الكود" />
+            </div>
+          </div>
+        )}
 
         <p className="st-honest st-honest--tight">
-          الرابط فُتح لأنك أرسلت إيصالًا، لا لأن الموقع رأى المال. الإيصال ادّعاء يُراجَع
-          لاحقًا: إن تبيّن أنه ليس تحويلًا حقيقيًا، يُلغى الرابط ويتوقف عن العمل. احفظ الرابط،
-          فهو نسختك.
+          {ready
+            ? "الرابط مُصدَر بعد مراجعة الطلب. إن تبيّن أن التحويل ليس حقيقيًا يُلغى الرابط ويتوقف عن العمل."
+            : "التحميل لا يُفتح الآن: يُراجع التحويل أولًا، ويصلك الرابط على رقمك بعد التأكد منه. الموقع لا يرى المحفظة ولا يتأكد من المال آليًا، ولهذا لا رابط قبل المراجعة. احفظ الكود، فهو ما يُستدلّ به على طلبك."}
         </p>
 
         <div className="st-order__keep">
           <p>
-            مشكلة في الملف أو في الرابط؟ احفظ الكود <strong dir="ltr">{delivery.code}</strong>؛
-            هو ما يُستدلّ به على طلبك.
+            مشكلة في الطلب؟ احفظ الكود <strong dir="ltr">{delivery.code}</strong>؛ هو ما يُستدلّ به
+            على طلبك.
           </p>
         </div>
       </section>
@@ -886,8 +901,12 @@ const ReleasePage = () => {
         body: JSON.stringify(form),
       });
       const data = await response.json();
-      if (!response.ok || !data.ok) setError(data.message || "تعذّر إصدار الرابط.");
-      else setResult(data);
+      if (!response.ok || !data.ok) {
+        setError(data.message || "تعذّر إصدار الرابط.");
+      } else {
+        setResult(data);
+        await loadOrders();
+      }
     } catch (fetchError) {
       setError("تعذّر الوصول إلى الخادم.");
     } finally {
@@ -929,8 +948,12 @@ const ReleasePage = () => {
       if (!response.ok || !data.ok) {
         setOrdersNote(data.message || "تعذّر جلب الطلبات.");
       } else {
-        setOrders(data.orders || []);
-        setOrdersNote((data.orders || []).length ? `${data.orders.length} طلبًا.` : "لا توجد طلبات بعد.");
+        const rows = data.orders || [];
+        const pending = rows.filter((row) => row.status === "awaiting_review").length;
+        setOrders(rows);
+        setOrdersNote(
+          rows.length ? `${rows.length} طلبًا، منها ${pending} بانتظار المراجعة.` : "لا توجد طلبات بعد."
+        );
       }
     } catch (error) {
       setOrdersNote("تعذّر الوصول إلى الخادم.");
@@ -950,8 +973,12 @@ const ReleasePage = () => {
         body: JSON.stringify({ key: form.key, book: order.book, code: order.code, label: order.name }),
       });
       const data = await response.json();
-      if (!response.ok || !data.ok) setError(data.message || "تعذّر إصدار الرابط.");
-      else setResult(data);
+      if (!response.ok || !data.ok) {
+        setError(data.message || "تعذّر إصدار الرابط.");
+      } else {
+        setResult(data);
+        await loadOrders();
+      }
     } catch (error) {
       setError("تعذّر الوصول إلى الخادم.");
     } finally {
@@ -1132,8 +1159,14 @@ const ReleasePage = () => {
                     <span dir="ltr">{order.phone || "بلا رقم"}</span> ·{" "}
                     {order.status === "revoked"
                       ? "ملغى"
+                      : order.status === "awaiting_review"
+                      ? "بانتظار المراجعة"
+                      : order.status === "released"
+                      ? "مُصدَر"
                       : order.status === "receipt_received"
                       ? "إيصال مستلَم"
+                      : order.status === "created"
+                      ? "طلب جديد بلا إيصال"
                       : order.status || "—"}
                     {order.at ? ` · ${order.at.slice(0, 16).replace("T", " ")}` : ""}
                   </p>

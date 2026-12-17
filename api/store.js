@@ -457,7 +457,8 @@ const claimOrder = async (req, res) => {
     receiptBytes: buffer.length,
     // أهم حقل في هذا السجل: الإيصال لم يُتحقّق منه. من يراجع لاحقًا يقرأ هذا.
     verified: false,
-    status: "receipt_received",
+    // لا رابط عند الاستلام: الطلب ينتظر مراجعة بشرية، والرابط يُصدر بعدها بمفتاح.
+    status: "awaiting_review",
     at: new Date().toISOString(),
     expiresAt: new Date(expires * 1000).toISOString(),
   };
@@ -467,17 +468,16 @@ const claimOrder = async (req, res) => {
   res.status(200).json({
     ok: true,
     code,
-    url: `${SITE}/s/${sign({ b: book, n: code, l: clean(body.name, 40), e: expires })}`,
-    expiresAt: record.expiresAt,
-    days: TOKEN_DAYS,
+    awaitingReview: true,
     verified: false,
-    note: "الرابط مفتوح الآن لأنك أرسلت إيصالًا. الإيصال لم يُتحقّق منه آليًا، ويُراجَع لاحقًا.",
+    message:
+      "وصل إيصالك، والطلب الآن عند المراجعة. يُفتح التحميل بعد التأكد من التحويل، ويصلك الرابط على رقمك. احفظ الكود.",
   });
 };
 
 // ---------------------------------------------------------------- المراجعة
 
-const createRelease = (req, res) => {
+const createRelease = async (req, res) => {
   if (req.method !== "POST") {
     res.status(405).json({ ok: false, error: "method" });
     return;
@@ -517,7 +517,25 @@ const createRelease = (req, res) => {
     });
     return;
   }
+  // الرابط لا يسلّم شيئًا بذاته: التنزيل يقرأ السجل، والسجل لا يسمح إلا بحالة
+  // released. فالإصدار هو اللحظة التي يُكتب فيها هذا السماح.
+  if (!storageConfigured()) {
+    res.status(503).json({
+      ok: false,
+      error: "storage_off",
+      message: "لا تخزين بعد، فلا يمكن تسجيل الإصدار. لن يعمل الرابط بدونه.",
+    });
+    return;
+  }
   const label = clean(body.label, 80);
+  const existing = await storage.getJson(orderName(code));
+  await storage.putJson(orderName(code), {
+    ...(existing || { code, book, name: label, at: new Date().toISOString() }),
+    book,
+    status: "released",
+    releasedAt: new Date().toISOString(),
+    releasedBy: "key",
+  });
   const expires = Math.floor(Date.now() / 1000) + TOKEN_DAYS * 24 * 3600;
   const token = sign({ b: book, n: code, l: label, e: expires });
   res.setHeader("cache-control", "no-store");
@@ -792,17 +810,27 @@ const sendFile = async (req, res) => {
     });
     return;
   }
-  // رابط أُصدر بإيصال: يُقرأ سجله عند كل تنزيل، فالإلغاء يعمل فعلًا.
-  if (payload.n && storageConfigured()) {
-    const record = await storage.getJson(orderName(payload.n));
-    if (record && record.status && record.status !== "receipt_received") {
-      res.status(403).json({
-        ok: false,
-        error: "revoked",
-        message: "أُلغي هذا الرابط. تواصل مع صاحب المتجر بكود طلبك.",
-      });
-      return;
-    }
+  // لا تسليم إلا لطلب مُصدَر: يُقرأ السجل عند كل تنزيل، فالإلغاء يعمل فعلًا،
+  // والطلب الذي لم يُراجَع بعد لا يسلّم ولو كان معه رمز صالح.
+  if (!payload.n || !storageConfigured()) {
+    res.status(403).json({
+      ok: false,
+      error: "not_released",
+      message: "هذا الرابط غير مفعّل. التحميل يُفتح بعد مراجعة التحويل.",
+    });
+    return;
+  }
+  const record = await storage.getJson(orderName(payload.n));
+  if (!record || record.status !== "released") {
+    res.status(403).json({
+      ok: false,
+      error: record && record.status === "revoked" ? "revoked" : "not_released",
+      message:
+        record && record.status === "revoked"
+          ? "أُلغي هذا الرابط. تواصل مع صاحب المتجر بكود طلبك."
+          : "التحميل لم يُفتح بعد لهذا الطلب. يُفتح بعد مراجعة التحويل.",
+    });
+    return;
   }
   let buffer;
   let name;
@@ -842,7 +870,7 @@ export default async function handler(req, res) {
   try {
     if (action === "order") return await createOrder(req, res);
     if (action === "claim") return await claimOrder(req, res);
-    if (action === "release") return createRelease(req, res);
+    if (action === "release") return await createRelease(req, res);
     if (action === "revoke") return await revokeOrder(req, res);
     if (action === "seed") return await seedBook(req, res);
     if (action === "receipt") return await showReceipt(req, res);
