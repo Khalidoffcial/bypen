@@ -776,6 +776,7 @@ const reviewRelease = async (req, res) => {
   res.status(200).json({
     ok: true,
     code,
+    demo: Boolean(record.demo),
     url: `${SITE}/s/${sign({ b: record.book, n: code, l: record.name || "", e: expires })}`,
     book: { slug: record.book, title: TITLES[record.book] },
     expiresAt: new Date(expires * 1000).toISOString(),
@@ -785,7 +786,10 @@ const reviewRelease = async (req, res) => {
 
 // طلبات تجريبية: تُنشأ وتُمسح بمفتاح الإدارة وحده، وتُوسم demo فتُعرف في القائمة
 // وتُمسح كلها بعد العرض، فلا تبقى طلبية وهمية في القائمة الحقيقية.
-const DEMO_CODES = ["BYP-TEST1", "BYP-TEST2", "BYP-TEST3"];
+// أكواد تجريبية بحروف مسموحة فقط في صيغة الكود (لا أرقام 0 و1).
+const DEMO_CODES = ["BYP-DEMAA", "BYP-DEMAB", "BYP-DEMAC"];
+// أكواد من نسخة سابقة، تُمسح أيضًا حتى لا يبقى لها أثر.
+const DEMO_CODES_OLD = ["BYP-TEST1", "BYP-TEST2", "BYP-TEST3"];
 const demoOrders = async (req, res) => {
   if (req.method !== "POST") {
     res.status(405).json({ ok: false, error: "method" });
@@ -802,7 +806,7 @@ const demoOrders = async (req, res) => {
   const mode = clean(readBody(req).mode, 10) || "create";
   if (mode === "clear") {
     let removed = 0;
-    for (const code of DEMO_CODES) {
+    for (const code of [...DEMO_CODES, ...DEMO_CODES_OLD]) {
       const record = await storage.getJson(orderName(code));
       if (record && record.receiptPath) await storage.removeFile(record.receiptPath);
       if (record) {
@@ -1040,6 +1044,28 @@ const sendFile = async (req, res) => {
     return;
   }
   const record = await storage.getJson(orderName(payload.n));
+  if (record && record.demo) {
+    // الطلب التجريبي يُصدر ويُسلَّم، لكن ما يصل ليس كتابًا: ملف صغير يقول إن هذا
+    // تسليم تجريبي. الغرض تدريب المراجع، لا تسليم نسخة.
+    const note = Buffer.from(
+      [
+        "ByPen — تسليم تجريبي",
+        "",
+        "هذا ملف تجريبي، وليس كتابًا.",
+        "أُصدر من طلب تجريبي في صفحة المراجعة لتدريب المراجع على خطوة الإصدار.",
+        "لا يحتوي أي كتاب، ولا يُعتدّ به كتسليم.",
+        "",
+        `كود الطلب: ${record.code}`,
+      ].join("\n"),
+      "utf8"
+    );
+    res.setHeader("content-type", "text/plain; charset=utf-8");
+    res.setHeader("content-disposition", 'attachment; filename="bypen-demo-delivery.txt"');
+    res.setHeader("cache-control", "private, max-age=0, no-store");
+    res.setHeader("x-bypen-demo", "1");
+    res.status(200).send(note);
+    return;
+  }
   if (!record || record.status !== "released") {
     res.status(403).json({
       ok: false,

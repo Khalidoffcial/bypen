@@ -1637,7 +1637,15 @@ const ReviewPage = () => {
 
         {released ? (
           <div className="st-release__result">
-            <p className="st-pay__label">رابط {released.book.title}</p>
+            <p className="st-pay__label">
+              {released.demo ? `رابط تجريبي — ${released.book.title}` : `رابط ${released.book.title}`}
+            </p>
+            {released.demo ? (
+              <p className="st-form__note">
+                هذا طلب تجريبي: الرابط يسلّم ملفًا تجريبيًا صغيرًا، لا الكتاب. الغرض تدريب خطوة
+                الإصدار.
+              </p>
+            ) : null}
             <p className="st-release__url" dir="ltr">
               {released.url}
             </p>
