@@ -107,12 +107,8 @@ const CourseCard = ({ course, lang, progress }) => {
     <Link className="card course-card" to={`/courses/${course.id}`}>
       <div className="course-card__body">
         <p className="course-card__level">{label(course.level, lang)}</p>
-        <h2 className="course-card__title" dir={course.lang === "ar" ? "rtl" : "ltr"} lang={course.lang}>
-          {label(course.title, lang)}
-        </h2>
-        <p className="course-card__summary" dir={course.lang === "ar" ? "rtl" : "ltr"} lang={course.lang}>
-          {label(course.summary, lang)}
-        </p>
+        <h2 className="course-card__title">{label(course.title, lang)}</h2>
+        <p className="course-card__summary">{label(course.summary, lang)}</p>
         <p className="course-card__meta">
           {t(lang, "courseLessons", total)} · {t(lang, "courseMinutes", courseMinutes(course))}
         </p>
@@ -321,7 +317,10 @@ export const CoursePage = () => {
               </button>
             </div>
 
-            <nav className="lesson__nav" aria-label={t(lang, "coursesTitle")}>
+            <nav
+              className={`lesson__nav${previous ? "" : " lesson__nav--single"}`}
+              aria-label={t(lang, "coursesTitle")}
+            >
               {previous ? (
                 <Link className="lesson__nav-link" to={`/courses/${course.id}/${previous.id}`}>
                   <span className="lesson__nav-dir">{t(lang, "previous")}</span>
@@ -329,9 +328,7 @@ export const CoursePage = () => {
                     {label(previous.title, lang)}
                   </span>
                 </Link>
-              ) : (
-                <span className="lesson__nav-link lesson__nav-link--empty" />
-              )}
+              ) : null}
               {next ? (
                 <Link className="lesson__nav-link lesson__nav-link--next" to={`/courses/${course.id}/${next.id}`}>
                   <span className="lesson__nav-dir">{t(lang, "next")}</span>

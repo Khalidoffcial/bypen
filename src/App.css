@@ -1444,7 +1444,7 @@ body {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 18px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .panel {
@@ -1979,8 +1979,8 @@ body {
   text-align: end;
 }
 
-.lesson__nav-link--empty {
-  visibility: hidden;
+.lesson__nav--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .lesson__nav-dir {
@@ -2121,10 +2121,6 @@ body {
 
   .lesson__nav {
     grid-template-columns: 1fr;
-  }
-
-  .lesson__nav-link--empty {
-    display: none;
   }
 
   .course-head__progress {

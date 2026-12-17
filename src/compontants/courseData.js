@@ -46,8 +46,8 @@ export const COURSES = [
           { kind: "list", items: ["الأرقام: 12 و3.5 و-7، وهي نوع واحد.", "النصوص: \"مرحبًا\" أو 'مرحبًا'.", "القيم المنطقية: true أو false.", "الفراغ: null لغياب متعمد، وundefined لعدم التعيين."] },
           { kind: "p", text: "النوع يحدد ما يمكن فعله بالقيمة. جمع رقمين يعطيك مجموعًا، وجمع نصين يلصقهما: \"مرحبًا\" + \" يا خالد\" تصبح \"مرحبًا يا خالد\"." },
           // eslint-disable-next-line no-template-curly-in-string
-          { kind: "code", text: 'const name = "خالد";\nconst greeting = `مرحبًا يا ${name}`;\nconsole.log(greeting);' },
-          { kind: "p", text: "هذا يسمى القالب النصي: نص بين علامتي backtick، وتُدخل المتغيرات داخله بـ ${}. استخدمه كلما أردت دمج نص مع قيمة، فهو أوضح من الجمع." },
+          { kind: "code", text: 'const name = "Khalid";\nconst greeting = `Hello, ${name}`;\nconsole.log(greeting);' },
+          { kind: "p", text: "هذا يسمى القالب النصي: نص بين علامتي backtick، ويوضع اسم المتغير داخله بين قوسين معقوفين تسبقهما علامة الدولار. استخدمه كلما أردت دمج نص مع قيمة، فهو أوضح من الجمع، وجرّبه باسمك أنت." },
           { kind: "h", text: "تسمية جيدة" },
           { kind: "list", items: ["الاسم يوضح المعنى: totalPrice أفضل من x.", "بلا مسافات ولا رموز غريبة: totalPrice أو total_price.", "لا يبدأ برقم، ولا يستخدم كلمة محجوزة مثل const أو if."] },
           { kind: "h", text: "const ليست تجميدًا" },
