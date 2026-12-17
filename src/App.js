@@ -5,6 +5,7 @@ import ArticleBox from './compontants/articleBox.jsx';
 import AdminArticle from './compontants/adminArticle.jsx';
 import Articlereading from './compontants/articlereading.jsx';
 import { CoursesIndex, CoursePage } from './compontants/courses.jsx';
+import { LearnIndex, TrackPage, ChapterPage, CheatsheetPage } from './compontants/learn.jsx';
 
 function App() {
   return (
@@ -16,6 +17,11 @@ function App() {
         <Route path='/courses' element={<CoursesIndex />} />
         <Route path='/courses/:courseId' element={<CoursePage />} />
         <Route path='/courses/:courseId/:lessonId' element={<CoursePage />} />
+        <Route path='/learn' element={<LearnIndex />} />
+        <Route path='/cheatsheets' element={<CheatsheetPage />} />
+        <Route path='/learn/:trackId' element={<TrackPage />} />
+        <Route path='/learn/:trackId/cheatsheet' element={<CheatsheetPage />} />
+        <Route path='/learn/:trackId/:chapterId' element={<ChapterPage />} />
         <Route path='/:typeArticle' element={<ArticleBox />} />
         <Route path='*' element={<ArticleBox />} />
       </Routes>

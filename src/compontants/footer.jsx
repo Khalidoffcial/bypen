@@ -70,6 +70,7 @@ const Footer = () => {
             </Link>
           ))}
           <Link to="/courses">{t(lang, "courses")}</Link>
+          <Link to="/learn">{t(lang, "learn")}</Link>
         </nav>
 
         <button type="button" className="site-footer__donate" onClick={() => setOpen(true)}>
