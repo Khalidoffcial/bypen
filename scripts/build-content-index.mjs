@@ -15,6 +15,7 @@ const main = () => {
     return;
   }
   fs.mkdirSync(outDir, { recursive: true });
+  const counts = {};
   // كل مجموعة معروفة تحصل على ملف، ولو فارغًا: الملف الفارغ يعني "لا يوجد محتوى"
   // ويمنع الرجوع إلى قاعدة البيانات فيُعيد ما حُذف.
   const known = new Set(["articles", "novels", "posts", "categories", "replyIndex", ...fs.readdirSync(contentDir)]);
@@ -35,11 +36,14 @@ const main = () => {
         console.error(`content index: skipping ${collection}/${file}: ${error.message}`);
       }
     }
+    counts[collection] = Object.keys(bundle).length;
     const target = path.join(outDir, `${collection}.json`);
     fs.writeFileSync(target, JSON.stringify(bundle), "utf8");
     const kb = Math.round(fs.statSync(target).size / 1024);
     console.log(`content index: ${collection} -> ${Object.keys(bundle).length} items, ${kb} kB`);
   }
+  fs.writeFileSync(path.join(outDir, "counts.json"), JSON.stringify(counts), "utf8");
+  console.log("content index: counts ->", JSON.stringify(counts));
 };
 
 main();

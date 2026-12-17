@@ -351,7 +351,7 @@ a {
   overflow: hidden;
   padding: 26px 30px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #111827 0%, #1e3a8a 55%, #2563eb 100%);
+  background: #1b2a44;
   color: #fff;
 }
 
@@ -1251,7 +1251,7 @@ body {
 }
 
 .hero {
-  background: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+  background: var(--hero-from);
 }
 
 .card,
@@ -2586,6 +2586,7 @@ a.sponsored:focus-visible {
 .home-hero {
   padding: 40px 32px;
   border-radius: calc(var(--radius) + 6px);
+<<<<<<< HEAD
   background: linear-gradient(140deg, #eef2ff 0%, #dfe8ff 100%);
   border: 1px solid #d7e0f7;
   color: #111827;
@@ -2627,6 +2628,14 @@ a.sponsored:focus-visible {
 
 [data-theme="dark"] .home-hero__note {
   color: #a3adbe;
+=======
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+[data-theme="dark"] .home-hero {
+  background: var(--surface-2);
+>>>>>>> origin/main
 }
 
 .home-hero__eyebrow {

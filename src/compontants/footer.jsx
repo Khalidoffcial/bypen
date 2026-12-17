@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { SECTIONS, sectionLabel } from "./categories.js";
+import { sectionLabel } from "./categories.js";
+import { useSectionCounts, visibleSections } from "./sectionCounts.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
+<<<<<<< HEAD
 import { usePublishedSections } from "./sections.js";
+=======
+>>>>>>> origin/main
 
 // رابط إنستاباي الشخصي: يُرسله صاحب الموقع من تطبيق إنستاباي بصيغة
 // https://ipn.eg/S/<name>/instapay/...
@@ -22,6 +26,7 @@ const assemble = (item) => item.order.map((index) => item.chunks[index]).join(it
 
 const Footer = () => {
   const { lang } = usePrefs();
+  const sectionCounts = useSectionCounts();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState("");
   const [revealed, setRevealed] = useState({});
@@ -67,7 +72,11 @@ const Footer = () => {
         </div>
 
         <nav className="site-footer__links" aria-label={t(lang, "sections")}>
+<<<<<<< HEAD
           {openSections.map((section) => (
+=======
+          {visibleSections(sectionCounts).map((section) => (
+>>>>>>> origin/main
             <Link key={section.key} to={section.path}>
               {sectionLabel(section.key, lang)}
             </Link>

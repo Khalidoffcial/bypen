@@ -2,7 +2,8 @@
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { emit } from "./eventBus";
-import { SECTIONS, sectionLabel } from "./categories.js";
+import { sectionLabel } from "./categories.js";
+import { useSectionCounts, visibleSections } from "./sectionCounts.js";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { usePublishedSections } from "./sections.js";
@@ -14,9 +15,14 @@ const Top = () => {
   const navigate = useNavigate();
   const { lang, theme, toggleLang, toggleTheme } = usePrefs();
   const [searchTerm, setSearchTerm] = useState("");
+<<<<<<< HEAD
   const hasSection = usePublishedSections();
   const openSections = SECTIONS.filter((section) => hasSection(section.key));
   const showSearch = openSections.length > 0;
+=======
+  const sectionCounts = useSectionCounts();
+  const sections = visibleSections(sectionCounts);
+>>>>>>> origin/main
 
   const pathname = location.pathname;
 
@@ -56,7 +62,11 @@ const Top = () => {
         </Link>
 
         <nav className="site-nav" aria-label={t(lang, "sections")}>
+<<<<<<< HEAD
           {openSections.map((section) => {
+=======
+          {sections.map((section) => {
+>>>>>>> origin/main
             const active = pathname.toLowerCase().startsWith(section.path);
             return (
               <Link
