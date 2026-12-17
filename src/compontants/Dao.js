@@ -49,7 +49,8 @@ class ArticleDAO {
   // كل عناصر مجموعة (articles / novels / posts) مرتبة من الأحدث للأقدم
   async getCollection(name) {
     const local = await loadLocal(name);
-    if (local && Object.keys(local).length) return newestFirst(toArray(local));
+    // ملف المجموعة في المستودع هو المصدر: حتى الفارغ منه يعني "لا محتوى".
+    if (local) return newestFirst(toArray(local));
     const snapshot = await get(ref(database, name));
     return newestFirst(toArray(snapshot.val()));
   }

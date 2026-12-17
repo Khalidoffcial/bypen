@@ -15,9 +15,16 @@ const main = () => {
     return;
   }
   fs.mkdirSync(outDir, { recursive: true });
-  for (const collection of fs.readdirSync(contentDir)) {
+  // كل مجموعة معروفة تحصل على ملف، ولو فارغًا: الملف الفارغ يعني "لا يوجد محتوى"
+  // ويمنع الرجوع إلى قاعدة البيانات فيُعيد ما حُذف.
+  const known = new Set(["articles", "novels", "posts", "categories", "replyIndex", ...fs.readdirSync(contentDir)]);
+  for (const collection of known) {
     const dir = path.join(contentDir, collection);
-    if (!fs.statSync(dir).isDirectory()) continue;
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+      fs.writeFileSync(path.join(outDir, `${collection}.json`), "{}", "utf8");
+      console.log(`content index: ${collection} -> empty`);
+      continue;
+    }
     const bundle = {};
     for (const file of fs.readdirSync(dir)) {
       if (!file.endsWith(".json")) continue;

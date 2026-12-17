@@ -103,7 +103,7 @@ a {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color 0.2s ease-out, color 0.2s ease-out;
 }
 
 .site-nav__link:hover {
@@ -126,7 +126,7 @@ a {
   padding: 0 5px 0 0;
   background: #f1f3f7;
   border-radius: 999px;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  transition: background-color 0.22s ease-out, box-shadow 0.22s ease-out;
 }
 
 .site-search:focus-within {
@@ -178,7 +178,7 @@ a {
   background: var(--brand);
   color: #fff;
   cursor: pointer;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.2s ease-out;
 }
 
 .site-search__go:hover {
@@ -199,7 +199,7 @@ a {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease;
+  transition: background-color 0.2s ease-out;
 }
 
 .login-button:hover {
@@ -270,7 +270,7 @@ a {
   font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.16s ease, color 0.16s ease;
+  transition: background-color 0.2s ease-out, color 0.2s ease-out;
 }
 
 .side-nav__item:hover {
@@ -410,7 +410,7 @@ a {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out, border-color 0.2s ease-out;
 }
 
 .card-link:hover .card,
@@ -588,7 +588,7 @@ a {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.2s ease-out;
 }
 
 .reader__back:hover {
@@ -806,7 +806,7 @@ a {
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.2s ease-out;
 }
 
 .share-btn:hover {
@@ -1166,7 +1166,7 @@ a {
   --brand-soft: #e8edf7;
   --radius: 14px;
   --font-display: "Source Serif 4", "Amiri", Georgia, "Times New Roman", serif;
-  --font-body: "Zain", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans Arabic", "Zain", system-ui, -apple-system, "Segoe UI", sans-serif;
   --shadow: 0 1px 2px rgba(20, 23, 28, 0.05), 0 10px 26px rgba(20, 23, 28, 0.05);
   --hero-from: #1b2a44;
   --hero-to: #2b5495;
@@ -1192,7 +1192,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 0.25s ease-out, color 0.25s ease-out;
 }
 
 .site-header {
@@ -1320,7 +1320,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.2s ease-out, color 0.2s ease-out, border-color 0.2s ease-out;
 }
 
 .prefs__button:hover {
@@ -1713,7 +1713,7 @@ body {
   height: 100%;
   border-radius: 999px;
   background: var(--brand);
-  transition: width 0.3s ease;
+  transition: width 0.28s ease-out;
 }
 
 .course-note {
