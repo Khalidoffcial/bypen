@@ -10,7 +10,6 @@ import { absolute } from "../seo.js";
 // محتوى يتغيّر كل خمس ساعات، بلا ناشر ولا مهمة مجدولة:
 // الفهرسة تُحسب من الساعة نفسها، فالعنصر يتبدّل وحده ويبقى نفسه لكل زائر في نفس النافذة.
 export const SLOT_MS = 5 * 60 * 60 * 1000;
-const CACHE_KEY = "bypen.stream.bank";
 let memory = null;
 
 export const slotOf = (now) => Math.floor(now / SLOT_MS);
