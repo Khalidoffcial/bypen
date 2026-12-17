@@ -300,6 +300,44 @@ add({
 });
 
 add({
+  path: "/tools",
+  title: "أدوات | ByPen",
+  description:
+    "أدوات تعمل في المتصفح: مشغّل كود تكتب فيه HTML وCSS وJavaScript وترى النتيجة في الحال، وبحث شامل في الموقع، وأوراق مرجعية، وشرح لأي كود تلصقه.",
+  h1: "أدوات",
+  intro: "أدوات تعمل بلا حساب: مشغّل كود، بحث شامل، أوراق مرجعية، وشرح لأي كود تلصقه.",
+  links: [
+    { href: "/tools/playground", text: "مشغّل الكود" },
+    { href: "/search", text: "البحث في الموقع" },
+    { href: "/cheatsheets", text: "كل الأوراق المرجعية" },
+    { href: "/explain", text: "اشرح لي هذا الكود" },
+  ],
+});
+
+add({
+  path: "/tools/playground",
+  title: "مشغّل الكود | ByPen",
+  description:
+    "اكتب HTML وCSS وJavaScript وشاهد النتيجة في الحال داخل المتصفح، بلا تثبيت ولا حساب، والكود يبقى على جهازك.",
+  h1: "مشغّل الكود",
+  intro: "اكتب HTML وCSS وJavaScript وشاهد النتيجة في الحال، بلا تثبيت ولا حساب.",
+  links: [
+    { href: "/learn/html", text: "مسار HTML" },
+    { href: "/learn/javascript", text: "مسار JavaScript" },
+  ],
+});
+
+add({
+  path: "/search",
+  title: "البحث | ByPen",
+  description: "بحث واحد في كل فصول المكتبة وأوراقها المرجعية وأدلتها ودوراتها.",
+  h1: "البحث",
+  intro: "ابحث في كل الفصول والأوراق المرجعية والأدلة والدورات من مكان واحد.",
+  noindex: true,
+  links: tracks.map((track) => ({ href: `/learn/${track.id}`, text: label(track.title) })),
+});
+
+add({
   path: "/services",
   title: "خدمات: صفحة ويب لمشروعك | ByPen",
   description:

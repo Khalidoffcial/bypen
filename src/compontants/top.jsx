@@ -25,22 +25,21 @@ const Top = () => {
     const term = searchTerm.trim();
     emit("sendValue", searchTerm);
 
+    // على صفحات المقالات يبقى البحث داخل القسم كما كان، وفي بقية الموقع يذهب
+    // إلى صفحة البحث الشاملة التي تغطي المسارات والفصول والأدلة.
     if (isArticlePath(pathname)) {
       navigate(term ? `/articles?q=${encodeURIComponent(term)}` : "/articles");
       return;
     }
 
-    const params = new URLSearchParams(location.search);
-    if (term) params.set("q", term);
-    else params.delete("q");
-    const query = params.toString();
-    navigate(query ? `${pathname}?${query}` : pathname);
+    navigate(term ? `/search?q=${encodeURIComponent(term)}` : "/search");
   };
 
   const handleClear = (event) => {
     event.preventDefault();
     setSearchTerm("");
     emit("sendValue", "");
+    if (!isArticlePath(pathname)) return;
     const params = new URLSearchParams(location.search);
     params.delete("q");
     const query = params.toString();
@@ -103,7 +102,7 @@ const Top = () => {
           <input
             type="search"
             className="site-search__input"
-            placeholder={t(lang, "search")}
+            placeholder={isArticlePath(pathname) ? t(lang, "search") : t(lang, "searchAny")}
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             aria-label={t(lang, "searchLabel")}

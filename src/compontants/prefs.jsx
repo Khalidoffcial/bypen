@@ -34,6 +34,9 @@ export const PrefsProvider = ({ children }) => {
     root.setAttribute("data-theme", theme);
     root.setAttribute("lang", lang);
     root.setAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    // شريط النظام في الهاتف يأخذ لون الخلفية نفسه، فلا يظهر شريط أبيض فوق صفحة سوداء.
+    const meta = document.getElementById("theme-color");
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#08080a" : "#f7f5f1");
     try {
       window.localStorage.setItem(LANG_KEY, lang);
       window.localStorage.setItem(THEME_KEY, theme);

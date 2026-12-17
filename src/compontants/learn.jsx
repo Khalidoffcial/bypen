@@ -6,8 +6,10 @@ import Footer from "./footer.jsx";
 import Blocks from "./lessonBlocks.jsx";
 import CodeExample from "./codeExample.jsx";
 import CodeBlock from "./codeBlock.jsx";
+import ChapterQuiz from "./chapterQuiz.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
+import { quizFor } from "../learn/quizzes.js";
 import { TRACKS, trackById, chapterById, label, trackMinutes } from "../learn/index.js";
 import { OG_IMAGE, absolute, breadcrumbList, courseLd, learningResourceLd, ld } from "../seo.js";
 
@@ -43,6 +45,60 @@ const ProgressBar = ({ done, total }) => (
     </div>
   </div>
 );
+
+// فهرس الدرس: أقسام الفصل نفسه، ثم كل فصول المسار مع تمييز الحالي.
+// على الحاسب يظهر جانبيًا ثابتًا، وعلى الهاتف يظهر كسطر قابل للفتح أعلى الدرس.
+const LessonToc = ({ track, chapter, lang, hasQuiz }) => {
+  const sections = [
+    { id: "lesson-top", label: t(lang, "tocOverview") },
+    chapter.example ? { id: "example", label: t(lang, "example") } : null,
+    chapter.exercise ? { id: "exercise", label: t(lang, "exercise") } : null,
+    hasQuiz ? { id: "quiz", label: t(lang, "quiz") } : null,
+  ].filter(Boolean);
+
+  const body = (
+    <div className="lesson-toc__body">
+      <p className="lesson-toc__label">{t(lang, "tocSections")}</p>
+      <ul className="lesson-toc__sections">
+        {sections.map((section) => (
+          <li key={section.id}>
+            <a href={`#${section.id}`}>{section.label}</a>
+          </li>
+        ))}
+      </ul>
+      <p className="lesson-toc__label">{t(lang, "tocChapters")}</p>
+      <ol className="lesson-toc__chapters">
+        {track.chapters.map((entry, position) => {
+          const current = entry.id === chapter.id;
+          return (
+            <li key={entry.id}>
+              <Link
+                className={`lesson-toc__chapter${current ? " is-current" : ""}`}
+                to={`/learn/${track.id}/${entry.id}`}
+                aria-current={current ? "page" : undefined}
+              >
+                <span className="lesson-toc__num">{position + 1}</span>
+                <span className="lesson-toc__name">{label(entry.title, lang)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+
+  return (
+    <>
+      <details className="lesson-toc lesson-toc--inline">
+        <summary className="lesson-toc__summary">{t(lang, "tocTitle")}</summary>
+        {body}
+      </details>
+      <aside className="lesson-toc lesson-toc--side" aria-label={t(lang, "tocTitle")}>
+        {body}
+      </aside>
+    </>
+  );
+};
 
 export const LearnIndex = () => {
   const { lang } = usePrefs();
@@ -248,6 +304,7 @@ export const ChapterPage = () => {
   const previous = index > 0 ? track.chapters[index - 1] : null;
   const next = index < track.chapters.length - 1 ? track.chapters[index + 1] : null;
   const done = doneIn(progress, track.id);
+  const hasQuiz = quizFor(track.id, chapter.id).length > 0;
 
   const markDone = () => {
     if (done.includes(chapter.id)) return;
@@ -296,7 +353,8 @@ export const ChapterPage = () => {
           <span className="course-crumbs__current">{label(chapter.title, lang)}</span>
         </nav>
 
-        <article className="lesson">
+        <div className="lesson-layout">
+          <article className="lesson" id="lesson-top">
           <p className="feed__eyebrow">
             {label(track.title, lang)} · {t(lang, "chapterOf", index + 1, track.chapters.length)}
           </p>
@@ -306,16 +364,18 @@ export const ChapterPage = () => {
           <Blocks blocks={chapter.blocks} dir="rtl" lang="ar" />
 
           {chapter.example ? (
-            <CodeExample
-              code={chapter.example.code}
-              note={chapter.example.note}
-              kind={chapter.example.kind || track.exampleKind}
-              output={chapter.example.output}
-            />
+            <div id="example">
+              <CodeExample
+                code={chapter.example.code}
+                note={chapter.example.note}
+                kind={chapter.example.kind || track.exampleKind}
+                output={chapter.example.output}
+              />
+            </div>
           ) : null}
 
           {chapter.exercise ? (
-            <section className="chapter__block">
+            <section className="chapter__block" id="exercise">
               <div className="chapter__block-head">
                 <h3 className="chapter__label">{t(lang, "exercise")}</h3>
               </div>
@@ -326,6 +386,8 @@ export const ChapterPage = () => {
               </details>
             </section>
           ) : null}
+
+          <ChapterQuiz trackId={track.id} chapterId={chapter.id} />
 
           <div className="lesson__done">
             {done.includes(chapter.id) ? <span className="lesson__badge">{t(lang, "chapterDone")}</span> : null}
@@ -353,7 +415,10 @@ export const ChapterPage = () => {
               </Link>
             )}
           </nav>
-        </article>
+          </article>
+
+          <LessonToc track={track} chapter={chapter} lang={lang} hasQuiz={hasQuiz} />
+        </div>
       </main>
       <Footer />
     </>

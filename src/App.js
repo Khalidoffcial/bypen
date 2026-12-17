@@ -10,6 +10,10 @@ import { LearnIndex, TrackPage, ChapterPage, CheatsheetPage } from './compontant
 import { GuidesIndex, GuidePage } from './compontants/guides.jsx';
 import ExplainPage from './compontants/explain.jsx';
 import ServicesPage from './compontants/services.jsx';
+import ToolsPage from './compontants/tools.jsx';
+import PlaygroundPage from './compontants/playground.jsx';
+import SearchPage from './compontants/search.jsx';
+import TabBar from './compontants/tabBar.jsx';
 
 function App() {
   return (
@@ -31,9 +35,14 @@ function App() {
         <Route path='/explain' element={<ExplainPage />} />
         <Route path='/services' element={<ServicesPage />} />
         <Route path='/stream' element={<StreamPage />} />
+        <Route path='/tools' element={<ToolsPage />} />
+        <Route path='/tools/playground' element={<PlaygroundPage />} />
+        <Route path='/search' element={<SearchPage />} />
         <Route path='/:typeArticle' element={<ArticleBox />} />
         <Route path='*' element={<ArticleBox />} />
       </Routes>
+      {/* شريط التنقل السفلي: يُخفيه CSS على الحاسب ويظهر على الهاتف وحده. */}
+      <TabBar />
     </BrowserRouter>
   );
 }
