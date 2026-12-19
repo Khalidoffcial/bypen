@@ -11,8 +11,8 @@ const powerBi = {
     "en": "From a spreadsheet to a report people trust"
   },
   "summary": {
-    "ar": "اثنا عشر فصلًا لمن يبني تقارير: السؤال قبل الأداة، وجلب البيانات وتنظيفها في Power Query، وأنواع الأعمدة، والدمج والتكديس، والنموذج النجمي والعلاقات، ثم DAX والمقاييس والفترات الزمنية، وتصميم الصفحة، والنشر والمراجعة.",
-    "en": "Twelve chapters for building reports: the question before the tool, getting and cleaning data in Power Query, column types, merging and appending, the star model and relationships, then DAX, measures and time periods, page design, and publishing with review."
+    "ar": "ثلاثة عشر فصلًا لمن يبني تقارير: السؤال قبل الأداة، وجلب البيانات وتنظيفها في Power Query، وأنواع الأعمدة، والدمج والتكديس، والنموذج النجمي والعلاقات، ثم DAX والمقاييس والفترات الزمنية، وتصميم الصفحة، والنشر والمراجعة.",
+    "en": "Thirteen chapters for building reports: the question before the tool, getting and cleaning data in Power Query, column types, merging and appending, the star model and relationships, then DAX, measures and time periods, page design, and publishing with review."
   },
   "chapters": [
     {
@@ -482,7 +482,46 @@ const powerBi = {
         "task": "ما الذي يُفحص قبل مشاركة التقرير؟",
         "answer": "أن الأرقام تطابق مصدرها على حالة معروفة، وأن الصلاحيات تمنع من لا يجب، وأن الصفحة تُقرأ على الشاشة التي سيستخدمها القارئ."
       }
-    }
+    },
+  {
+      "id": "row-level-security",
+      "minutes": 10,
+      "title": {
+          "ar": "أمان الصفوف",
+          "en": "Row-level security"
+      },
+      "blocks": [
+          {
+              "kind": "p",
+              "text": "تقرير واحد لعدة فروع: كل مدير يرى أرقام فرعه وحده. هذا أمان على مستوى الصفوف: دور يحمل تعبير فلتر على جدول بُعد، والمحرك يطبّقه قبل أي حساب، فلا يرى القارئ رقمًا ليس له."
+          },
+          {
+              "kind": "p",
+              "text": "التعبير يوضع على جدول الأبعاد لا على جدول الحقائق. فلتر على الحقائق لا يمنع الوصول إلى نفس الأرقام عبر بُعد آخر، أما فلتر البُعد فيقطع الطريق من أصله."
+          },
+          {
+              "kind": "list",
+              "items": [
+                  "فلتر واحد على بُعد يرتبط بالحقائق، لا فلاتر متفرقة.",
+                  "اختبر كل دور بمستخدم حقيقي قبل النشر.",
+                  "فلتر صفحة أو تقرير ليس بديلًا عن أمان الصفوف؛ من يملك الرابط يستطيع إزالته."
+              ]
+          },
+          {
+              "kind": "tip",
+              "text": "أخطر خطأ هنا لا يظهر كرسالة: تقرير يفتح بلا خطأ ويعرض أرقام فرع آخر."
+          }
+      ],
+      "example": {
+          "code": "دور: مدير فرع\nتعبير على جدول الفروع: [البريد] = USERPRINCIPALNAME()",
+          "note": "الفلتر على بُعد الفروع، فيسري على كل مقياس في التقرير.",
+          "output": "مدير فرع القاهرة يرى فواتير القاهرة فقط، والمجموع يتغيّر معه"
+      },
+      "exercise": {
+          "task": "كيف تختبر دورًا قبل النشر؟",
+          "answer": "بخاصية عرض كدور على مستخدم حقيقي، ثم مقارنة رقم معروف من المصدر لذلك المستخدم؛ الاختبار بحسابك أنت لا يكشف الخطأ لأنك ترى كل شيء."
+      }
+  }
   ],
   "cheatsheet": [
     {

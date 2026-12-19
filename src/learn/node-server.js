@@ -11,8 +11,8 @@ const nodeServer = {
     "en": "From a first request to a live deploy"
   },
   "summary": {
-    "ar": "اثنا عشر فصلًا لبناء خادم بواجهة HTTP: الطلب والرد، والمسارات، والتحقق، وأكواد الحالة، والتنظيم بثلاث طبقات، وقاعدة البيانات، والمصادقة، والأسرار، والاختبار، والسجلات والحدود، ثم النشر والتراجع.",
-    "en": "Twelve chapters for building an HTTP server: requests and responses, routes, validation, status codes, three-layer structure, databases, authentication, secrets, testing, logs and limits, then deploying and rolling back."
+    "ar": "ثلاثة عشر فصلًا لبناء خادم بواجهة HTTP: الطلب والرد، والمسارات، والتحقق، وأكواد الحالة، والتنظيم بثلاث طبقات، وقاعدة البيانات، والمصادقة، والأسرار، والاختبار، والسجلات والحدود، ثم النشر والتراجع.",
+    "en": "Thirteen chapters for building an HTTP server: requests and responses, routes, validation, status codes, three-layer structure, databases, authentication, secrets, testing, logs and limits, then deploying and rolling back."
   },
   "chapters": [
     {
@@ -276,6 +276,10 @@ const nodeServer = {
         {
           "kind": "tip",
           "text": "إن ظهر خطأ نحوي في SQL عند قيمة تحتوي علامة اقتباس، فأنت تُركّب نصًا لا تستخدم معاملات."
+        },
+        {
+          "kind": "tip",
+          "text": "عملية تكتب في جدولين تحتاج معاملة واحدة: إن نجح الأول وفشل الثاني بقيت البيانات نصف مكتوبة. اجعل الكتابتين في معاملة، وإلا احتجت إلى يد تصلح ما لا تعرف أنه ناقص."
         }
       ],
       "example": {
@@ -482,7 +486,46 @@ const nodeServer = {
         "task": "متى تتراجع بدل أن تصلح في الإنتاج؟",
         "answer": "حين يفشل الفحص الصحي بعد النشر: تعيد النسخة السابقة فورًا ثم تصلح على مهل في مكان آمن."
       }
-    }
+    },
+  {
+      "id": "idempotency",
+      "minutes": 10,
+      "title": {
+          "ar": "التكرار والإعادة",
+          "en": "Idempotency and retries"
+      },
+      "blocks": [
+          {
+              "kind": "p",
+              "text": "أصعب عطل في الشبكة هو الذي يحدث بعد أن ينفّذ الخادم الطلب وقبل أن يصل الرد. العميل لا يعرف أن العملية تمت، فيعيد الطلب، فيُنشأ الصف مرتين ويُخصم المبلغ مرتين."
+          },
+          {
+              "kind": "p",
+              "text": "الحل مفتاح إعادة يرسله العميل مع كل عملية: يُخزَّن المفتاح مع النتيجة، وأي طلب لاحق بالمفتاح نفسه يعيد النتيجة الأولى بلا تنفيذ جديد."
+          },
+          {
+              "kind": "list",
+              "items": [
+                  "مفتاح لكل عملية منطقية، لا لكل محاولة شبكة.",
+                  "خزّن المفتاح والنتيجة في نفس المعاملة، وإلا فتحت نافذة تكرار بين التنفيذ والرد.",
+                  "GET وPUT قابلان للتكرار بطبيعتهما؛ POST هو الذي يحتاج المفتاح."
+              ]
+          },
+          {
+              "kind": "tip",
+              "text": "اختبار بسيط: أعد إرسال نفس الطلب مرتين وتأكد أن عدد الصفوف زاد واحدًا لا اثنين."
+          }
+      ],
+      "example": {
+          "code": "insert into requests (key, result)\nvalues ($1, $2)\non conflict (key) do nothing\nreturning result;",
+          "note": "المفتاح فريد في القاعدة، فأول طلب يكتب والثاني يقرأ النتيجة نفسها.",
+          "output": "إعادة الطلب بنفس المفتاح ← نفس المعرّف، بلا صف جديد"
+      },
+      "exercise": {
+          "task": "أين تُخزَّن نتيجة المفتاح ولماذا هناك؟",
+          "answer": "في قاعدة البيانات مع العملية نفسها داخل معاملة واحدة؛ التخزين في الذاكرة يضيع مع إعادة التشغيل، والفصل بين التنفيذ والحفظ يفتح نافذة تكرار."
+      }
+  }
   ],
   "cheatsheet": [
     {

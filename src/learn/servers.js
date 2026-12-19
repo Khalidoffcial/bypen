@@ -11,8 +11,8 @@ const servers = {
     "en": "From a Linux terminal to a working deploy"
   },
   "summary": {
-    "ar": "اثنا عشر فصلًا لمن سيشغّل تطبيقه على خادم: الطرفية والأوامر التي لا بد منها، وSSH، والصلاحيات، والخدمات، والشبكة والمنافذ، والأسرار، والحاويات وCompose، والتكامل المستمر، والنشر والتراجع، والمراقبة.",
-    "en": "Twelve chapters for running your app on a server: the terminal and the commands you need, SSH, permissions, services, networking and ports, secrets, containers and Compose, continuous integration, releasing and rolling back, and monitoring."
+    "ar": "ثلاثة عشر فصلًا لمن سيشغّل تطبيقه على خادم: الطرفية والأوامر التي لا بد منها، وSSH، والصلاحيات، والخدمات، والشبكة والمنافذ، والأسرار، والحاويات وCompose، والتكامل المستمر، والنشر والتراجع، والمراقبة.",
+    "en": "Thirteen chapters for running your app on a server: the terminal and the commands you need, SSH, permissions, services, networking and ports, secrets, containers and Compose, continuous integration, releasing and rolling back, and monitoring."
   },
   "chapters": [
     {
@@ -482,7 +482,46 @@ const servers = {
         "task": "ما أول ما تراقبه بعد النشر؟",
         "answer": "أن الخدمة تستجيب ووقت استجابتها وأخطاءها؛ الباقي تفاصيل تأتي بعد أن تعرف أن الموقع حي."
       }
-    }
+    },
+  {
+      "id": "zero-downtime",
+      "minutes": 10,
+      "title": {
+          "ar": "نشر بلا انقطاع",
+          "en": "Zero-downtime deploys"
+      },
+      "blocks": [
+          {
+              "kind": "p",
+              "text": "النشر المتوقف يعيد تشغيل الخدمة الوحيدة، فيرى من يفتح الموقع في تلك اللحظة صفحة خطأ. النشر بلا انقطاع يشغّل نسخة ثانية إلى جانب الأولى، ينتظر فحصها الصحي، ثم يحوّل الزيارات ويوقف القديمة."
+          },
+          {
+              "kind": "p",
+              "text": "هذا يحتاج ثلاثة أشياء: نسختين تعملان معًا، وفحصًا صحيًا صادقًا، ووكيلًا يوجّه الزيارات إلى النسخة السليمة. إن غاب أحدها فالنتيجة انقطاع أطول لا أقصر."
+          },
+          {
+              "kind": "list",
+              "items": [
+                  "غيّر مخطط القاعدة أولًا بشكل تقبله النسختان.",
+                  "لا تحوّل الزيارات قبل نجاح الفحص الصحي.",
+                  "أوقف القديمة بعد مهلة تسمح بإكمال الطلبات الجارية عليها."
+              ]
+          },
+          {
+              "kind": "tip",
+              "text": "نسخة جديدة تبدأ بلا اتصال بقاعدة البيانات ستحل محل نسخة سليمة إن كان الفحص الصحي يقرأ الكود فقط ولا يلمس القاعدة."
+          }
+      ],
+      "example": {
+          "code": "docker compose up -d --scale app=2\ncurl -fsS localhost:3000/health\n# نجاح ← حوّل الزيارات ثم أوقف النسخة القديمة",
+          "note": "نسختان أثناء النشر، والفحص هو ما يقرر التحويل.",
+          "output": "لا طلب فاشل أثناء النشر، والنسخة القديمة تُزال بعد التحقق"
+      },
+      "exercise": {
+          "task": "لماذا يجب أن يقبل مخطط القاعدة النسختين؟",
+          "answer": "لأن النسختين تعملان في نفس اللحظة أثناء التحويل؛ تغيير غير متوافق مثل حذف عمود يعطّل النسخة القديمة في منتصف النشر فيظهر الانقطاع الذي أردت تجنّبه."
+      }
+  }
   ],
   "cheatsheet": [
     {

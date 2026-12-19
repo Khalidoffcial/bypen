@@ -11,8 +11,8 @@ const react = {
     "en": "The interface as a function of state"
   },
   "summary": {
-    "ar": "اثنا عشر فصلًا لمن يبني واجهات بـ React: المكوّن والخصائص والحالة، والقوائم والنماذج، والتأثيرات وجلب البيانات، ورفع الحالة والتركيب، ثم تنظيم المشروع وقراءة الأخطاء.",
-    "en": "Twelve chapters for building interfaces with React: components, props and state, lists and forms, effects and data fetching, lifting state and composition, then project structure and reading errors."
+    "ar": "ثلاثة عشر فصلًا لمن يبني واجهات بـ React: المكوّن والخصائص والحالة، والقوائم والنماذج، والتأثيرات وجلب البيانات، ورفع الحالة والتركيب، ثم تنظيم المشروع وقراءة الأخطاء.",
+    "en": "Thirteen chapters for building interfaces with React: components, props and state, lists and forms, effects and data fetching, lifting state and composition, then project structure and reading errors."
   },
   "chapters": [
     {
@@ -482,7 +482,46 @@ const react = {
         "task": "ظهر Too many re-renders. أين تبحث؟",
         "answer": "في استدعاء دالة تحديث أثناء الرسم؛ مرّرها إلى الحدث بدل استدعائها، أو انقل التحديث إلى تأثير باعتماديات صحيحة."
       }
-    }
+    },
+  {
+      "id": "custom-hooks",
+      "minutes": 9,
+      "title": {
+          "ar": "خطّافات مخصصة",
+          "en": "Custom hooks"
+      },
+      "blocks": [
+          {
+              "kind": "p",
+              "text": "حين يتكرر منطق حالة بين مكوّنين، فالمشكلة ليست في التكرار وحده بل في أن المنطق بلا اسم. الخطّاف المخصص دالة تبدأ بـ use، تستدعي خطّافات أخرى، وتعيد ما يحتاجه المكوّن: القيمة وما يغيّرها."
+          },
+          {
+              "kind": "p",
+              "text": "هو ليس مكتبة ولا طبقة سحرية، بل نقل كود من المكوّن إلى دالة تحمل اسمًا. وتنتقل معه قواعد الخطّافات: لا استدعاء داخل شرط أو حلقة، ولا استدعاء خارج مكوّن أو خطّاف آخر."
+          },
+          {
+              "kind": "list",
+              "items": [
+                  "اسم يبدأ بـ use، وإلا عاملته الأدوات كدالة عادية.",
+                  "يعيد قيمة ودالة تعدّلها، ولا يعدّل هو شيئًا من عنده.",
+                  "لا تخفِ طلب شبكة داخل خطّاف يبدو كمتغيّر عادي؛ من يستدعيه يجب أن يعرف أنه قد ينتظر."
+              ]
+          },
+          {
+              "kind": "tip",
+              "text": "إن أعاد الخطّاف أكثر من خمس قيم، فالخلل في التصميم: غالبًا يحمل مسؤوليتين، والأفضل خطّافان."
+          }
+      ],
+      "example": {
+          "code": "function useLocalDraft(key, initial) {\n  const [value, setValue] = useState(\n    () => localStorage.getItem(key) || initial\n  );\n  useEffect(() => {\n    localStorage.setItem(key, value);\n  }, [key, value]);\n  return [value, setValue];\n}",
+          "note": "نفس المنطق في كل نموذج مسودة، باسم واحد بدل تكراره في كل مكوّن.",
+          "output": "const [draft, setDraft] = useLocalDraft(\"post-draft\", \"\") ← مسودة تبقى بعد إغلاق الصفحة"
+      },
+      "exercise": {
+          "task": "متى يكون الخطّاف المخصص خيارًا خاطئًا؟",
+          "answer": "حين يجمع دوالًا لا تشترك في حالة، أو حين يخفي تأثيرات لا يعرفها من يستدعيه فيصعب تتبّع مصدر التحديث؛ الخطّاف لتسمية منطق حالة مشترك، لا لتجميع كود."
+      }
+  }
   ],
   "cheatsheet": [
     {
