@@ -12,6 +12,7 @@ import ExplainPage from './compontants/explain.jsx';
 import ServicesPage from './compontants/services.jsx';
 import ToolsPage from './compontants/tools.jsx';
 import PlaygroundPage from './compontants/playground.jsx';
+import AgeCalculator from './compontants/ageCalculator.jsx';
 import SearchPage from './compontants/search.jsx';
 import TabBar from './compontants/tabBar.jsx';
 import RouteProgress from './compontants/loading.jsx';
@@ -44,6 +45,7 @@ function App() {
         <Route path='/stream' element={<StreamPage />} />
         <Route path='/tools' element={<ToolsPage />} />
         <Route path='/tools/playground' element={<PlaygroundPage />} />
+        <Route path='/tools/age' element={<AgeCalculator />} />
         {/* أدوات مجانية تنتهي برابط: سيرة PDF ورابط، ومحفظة على صفحة غير مدرجة. */}
         <Route path='/tools/cv' element={<CvEditor />} />
         <Route path='/tools/portfolio' element={<PortfolioEditor />} />

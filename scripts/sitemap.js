@@ -69,6 +69,7 @@ const urls = [
   row(`${BASE}/explain`, { changefreq: "monthly", priority: "0.7", lastmod: today }),
   row(`${BASE}/tools`, { changefreq: "monthly", priority: "0.7", lastmod: today }),
   row(`${BASE}/tools/playground`, { changefreq: "monthly", priority: "0.7", lastmod: today }),
+  row(`${BASE}/tools/age`, { changefreq: "monthly", priority: "0.8", lastmod: today }),
   row(`${BASE}/cheatsheets`, { changefreq: "monthly", priority: "0.7", lastmod: today }),
   row(`${BASE}/services`, { changefreq: "monthly", priority: "0.6", lastmod: today }),
 ];

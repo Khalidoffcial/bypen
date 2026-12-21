@@ -8,13 +8,22 @@ import { t } from "./strings.js";
 import { OG_IMAGE, absolute } from "../seo.js";
 import { TRACKS, trackMinutes, label } from "../learn/index.js";
 import { t as toolText } from "../tools/strings.js";
+import AGE from "../tools/ageStrings.js";
 
 // صفحة الأدوات: مدخل واحد لكل ما يمكن استخدامه بلا قراءة درس أولًا.
 const ToolsPage = () => {
   const { lang } = usePrefs();
   const chapters = TRACKS.reduce((sum, track) => sum + track.chapters.length, 0);
 
+  const age = AGE[lang] || AGE.ar;
+
   const tools = [
+    {
+      to: "/tools/age",
+      title: age.title,
+      text: age.sub,
+      cta: t(lang, "toolsOpen"),
+    },
     {
       to: "/tools/cv",
       title: toolText(lang, "cvTitle"),
