@@ -318,9 +318,9 @@ const react = {
         }
       ],
       "example": {
-        "code": "const [state, setState] = useState({ data: null, error: null, loading: true });",
-        "note": "كائن واحد يجمع الحالات يمنع تناقض «تحميل وفشل معًا».",
-        "output": "أثناء الطلب: «جارٍ التحميل» ← بعده: الجدول أو رسالة الخطأ"
+        "code": "useEffect(() => {\n  const ctrl = new AbortController();\n  setState({ data: null, error: null, loading: true });\n  fetch(\"/api/posts\", { signal: ctrl.signal })\n    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })\n    .then((data) => setState({ data, error: null, loading: false }))\n    .catch((error) => {\n      if (error.name === \"AbortError\") return;\n      setState({ data: null, error, loading: false });\n    });\n  return () => ctrl.abort();\n}, [query]);",
+        "note": "الإلغاء في دالة التنظيف يمنع ردًّا قديمًا أن يكتب فوق الأحدث، وتجاهل AbortError يمنع رسالة خطأ وهمية عند مغادرة الشاشة.",
+        "output": "تغيير البحث بسرعة ← الرد القديم يُلغى، والحالة تنتهي على نتيجة البحث الأخيرة"
       },
       "exercise": {
         "task": "ما فائدة إلغاء الطلب عند مغادرة الشاشة؟",
