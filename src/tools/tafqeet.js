@@ -57,13 +57,21 @@ const SCALES = [
 const join = (parts) => parts.filter(Boolean).join(" و");
 
 // مئة/مئة: بعض الجهات تكتب «مائة» وأخرى «مئة»، والاختيار للمستخدم.
-const hundredsWord = (index, mia) => {
-  const word = HUNDREDS[index];
-  if (!mia && index === 1) return "مئة";
-  if (!mia && index === 2) return "مئتان";
-  if (!mia && index >= 3) return `${ONES[index]}مئة`;
-  return word;
-};
+// كتابة «مئة» لا تُبنى بالجمع: خمس+مئة = خمسمئة بلا تاء، ولها صيغها المحفوظة.
+const HUNDREDS_MIA = [
+  "",
+  "مئة",
+  "مئتان",
+  "ثلاثمئة",
+  "أربعمئة",
+  "خمسمئة",
+  "ستمئة",
+  "سبعمئة",
+  "ثمانمئة",
+  "تسعمئة",
+];
+
+const hundredsWord = (index, mia) => (mia ? HUNDREDS[index] : HUNDREDS_MIA[index]);
 
 const hundredsJoin = (index, mia) => {
   // الصيغة المجرورة تتبع الاختيار نفسه: مائتا جنيه أو مئتا جنيه.
