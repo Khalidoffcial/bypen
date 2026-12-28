@@ -3954,6 +3954,41 @@ a.sponsored:focus-visible {
   }
 }
 
+/* -------------------------------------------------------------- التفقيط */
+
+.taf__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.taf__toggle {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.taf__result {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(18px, 4.6vw, 25px);
+  font-weight: 700;
+  line-height: 1.95;
+}
+
+.taf__copy {
+  align-self: flex-start;
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--body);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* -------------------------------------------------------------- البحث */
 
 .searchpage__form {

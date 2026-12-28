@@ -11,6 +11,7 @@ import { t as toolText } from "../tools/strings.js";
 import AGE from "../tools/ageStrings.js";
 import HIJRI from "../tools/hijriStrings.js";
 import GPA from "../tools/gpaStrings.js";
+import TAFQEET from "../tools/tafqeetStrings.js";
 
 // صفحة الأدوات: مدخل واحد لكل ما يمكن استخدامه بلا قراءة درس أولًا.
 const ToolsPage = () => {
@@ -20,6 +21,7 @@ const ToolsPage = () => {
   const age = AGE[lang] || AGE.ar;
   const hijri = HIJRI[lang] || HIJRI.ar;
   const gpa = GPA[lang] || GPA.ar;
+  const taf = TAFQEET[lang] || TAFQEET.ar;
 
   const tools = [
     {
@@ -38,6 +40,12 @@ const ToolsPage = () => {
       to: "/tools/gpa",
       title: gpa.title,
       text: gpa.sub,
+      cta: t(lang, "toolsOpen"),
+    },
+    {
+      to: "/tools/tafqeet",
+      title: taf.title,
+      text: taf.sub,
       cta: t(lang, "toolsOpen"),
     },
     {

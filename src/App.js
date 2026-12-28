@@ -15,6 +15,7 @@ import PlaygroundPage from './compontants/playground.jsx';
 import AgeCalculator from './compontants/ageCalculator.jsx';
 import HijriDate from './compontants/hijriDate.jsx';
 import GpaCalculator from './compontants/gpaCalculator.jsx';
+import TafqeetTool from './compontants/tafqeetTool.jsx';
 import SearchPage from './compontants/search.jsx';
 import TabBar from './compontants/tabBar.jsx';
 import RouteProgress from './compontants/loading.jsx';
@@ -50,6 +51,7 @@ function App() {
         <Route path='/tools/age' element={<AgeCalculator />} />
         <Route path='/tools/hijri' element={<HijriDate />} />
         <Route path='/tools/gpa' element={<GpaCalculator />} />
+        <Route path='/tools/tafqeet' element={<TafqeetTool />} />
         {/* أدوات مجانية تنتهي برابط: سيرة PDF ورابط، ومحفظة على صفحة غير مدرجة. */}
         <Route path='/tools/cv' element={<CvEditor />} />
         <Route path='/tools/portfolio' element={<PortfolioEditor />} />
