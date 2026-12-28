@@ -66,7 +66,8 @@ const hundredsWord = (index, mia) => {
 };
 
 const hundredsJoin = (index, mia) => {
-  if (index === 2) return "مائتا";
+  // الصيغة المجرورة تتبع الاختيار نفسه: مائتا جنيه أو مئتا جنيه.
+  if (index === 2) return mia ? "مائتا" : "مئتا";
   return hundredsWord(index, mia);
 };
 
