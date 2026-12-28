@@ -35,32 +35,46 @@ export const isoToday = () => {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 };
 
-// أسماء الأشهر الميلادية بالعربية مع أرقام لاتينية، كما تُكتب في الصحافة العربية.
-const gregorianFmt = (() => {
-  try {
-    return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
-      timeZone: "UTC",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  } catch (error) {
-    return null;
-  }
-})();
+// منسّقات التاريخ تتبع لغة الصفحة: عربية للموقع العربي، وإنجليزية بريطانية
+// لصفحة الإنجليزية. الأرقام لاتينية في الحالتين كما في بقية الموقع، ولا يبقى
+// اسم شهر عربي داخل واجهة إنجليزية.
+const FORMATS = new Map();
 
-const hijriFmt = (() => {
+const localeFor = (lang, hijri) => {
+  const base = lang === "en" ? "en-GB" : "ar-EG";
+  return hijri ? `${base}-u-ca-islamic-umalqura-nu-latn` : `${base}-u-nu-latn`;
+};
+
+const formatterFor = (lang, hijri, options) => {
+  const key = `${lang}|${hijri ? "h" : "g"}|${Object.keys(options).join(",")}`;
+  if (FORMATS.has(key)) return FORMATS.get(key);
+  let format = null;
   try {
-    return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", {
-      timeZone: "UTC",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
+    format = new Intl.DateTimeFormat(localeFor(lang, hijri), { timeZone: "UTC", ...options });
   } catch (error) {
-    return null;
+    format = null;
   }
-})();
+  FORMATS.set(key, format);
+  return format;
+};
+
+const formatWith = (ms, lang, hijri, options) => {
+  const format = formatterFor(lang, hijri, options);
+  if (!format) return "";
+  try {
+    return format.format(new Date(ms));
+  } catch (error) {
+    return "";
+  }
+};
+
+export const gregorianLabel = (ms, lang = "ar") =>
+  formatWith(ms, lang, false, { day: "numeric", month: "long", year: "numeric" });
+
+export const hijriLabel = (ms, lang = "ar") =>
+  formatWith(ms, lang, true, { day: "numeric", month: "long", year: "numeric" });
+
+export const weekdayLabel = (ms, lang = "ar") => formatWith(ms, lang, false, { weekday: "long" });
 
 // أجزاء التاريخ الهجري كأرقام: للحساب لا للعرض.
 const hijriPartsFmt = (() => {
@@ -90,24 +104,6 @@ export const hijriParts = (ms) => {
     return { y, m, d };
   } catch (error) {
     return null;
-  }
-};
-
-export const gregorianLabel = (ms) => {
-  if (!gregorianFmt) return "";
-  try {
-    return gregorianFmt.format(new Date(ms));
-  } catch (error) {
-    return "";
-  }
-};
-
-export const hijriLabel = (ms) => {
-  if (!hijriFmt) return "";
-  try {
-    return hijriFmt.format(new Date(ms));
-  } catch (error) {
-    return "";
   }
 };
 
@@ -214,23 +210,6 @@ export const nextBirthday = (birthMs, nowMs) => {
   return candidate;
 };
 
-// اسم اليوم في الأسبوع، للعرض بجانب التاريخ.
-const weekdayFmt = (() => {
-  try {
-    return new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "UTC", weekday: "long" });
-  } catch (error) {
-    return null;
-  }
-})();
-
-export const weekdayLabel = (ms) => {
-  if (!weekdayFmt) return "";
-  try {
-    return weekdayFmt.format(new Date(ms));
-  } catch (error) {
-    return "";
-  }
-};
 
 // تقدير أولي لمكان التاريخ الهجري في التقويم الميلادي (بداية التقويم 16 يوليو
 // 622م)، ثم يضبطه البحث الثنائي في hijriToGregorian على اليوم المطابق بالضبط.

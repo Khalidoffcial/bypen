@@ -82,10 +82,10 @@ const AgeCalculator = () => {
       totalDays,
       totalHours: totalDays * 24,
       totalMinutes: totalDays * 24 * 60,
-      hijriBirth: hijriLabel(birthMs),
+      hijriBirth: hijriLabel(birthMs, lang),
       next: nextBirthday(birthMs, nowMs),
     };
-  }, [birth, nowMs]);
+  }, [birth, nowMs, lang]);
 
   const betweenView = useMemo(() => {
     if (!from || !to) return { state: "empty" };
@@ -237,7 +237,7 @@ const AgeCalculator = () => {
                     <Row label={s.nextBirthday}>
                       {ageView.next === nowMs
                         ? s.todayBirthday
-                        : `${gregorianLabel(ageView.next)} · ${s.inDays(
+                        : `${gregorianLabel(ageView.next, lang)} · ${s.inDays(
                             Math.round((ageView.next - nowMs) / DAY)
                           )}`}
                     </Row>

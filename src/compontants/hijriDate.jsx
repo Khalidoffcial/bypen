@@ -43,11 +43,11 @@ const HijriDate = () => {
     if (!parts) return { state: "unsupported" };
     return {
       state: "ready",
-      hijri: hijriLabel(ms),
-      weekday: weekdayLabel(ms),
-      gregorian: gregorianLabel(ms),
+      hijri: hijriLabel(ms, lang),
+      weekday: weekdayLabel(ms, lang),
+      gregorian: gregorianLabel(ms, lang),
     };
-  }, [greg]);
+  }, [greg, lang]);
 
   const toGregorianView = useMemo(() => {
     const d = Number(day);
@@ -59,15 +59,15 @@ const HijriDate = () => {
     if (ms === null) return { state: "invalid" };
     return {
       state: "ready",
-      gregorian: gregorianLabel(ms),
-      weekday: weekdayLabel(ms),
-      hijri: hijriLabel(ms),
+      gregorian: gregorianLabel(ms, lang),
+      weekday: weekdayLabel(ms, lang),
+      hijri: hijriLabel(ms, lang),
     };
-  }, [day, month, year]);
+  }, [day, month, year, lang]);
 
-  const todayHijriLabel = useMemo(() => hijriLabel(todayMs), [todayMs]);
-  const todayGregorianLabel = useMemo(() => gregorianLabel(todayMs), [todayMs]);
-  const todayWeekday = useMemo(() => weekdayLabel(todayMs), [todayMs]);
+  const todayHijriLabel = useMemo(() => hijriLabel(todayMs, lang), [todayMs, lang]);
+  const todayGregorianLabel = useMemo(() => gregorianLabel(todayMs, lang), [todayMs, lang]);
+  const todayWeekday = useMemo(() => weekdayLabel(todayMs, lang), [todayMs, lang]);
 
   return (
     <>
