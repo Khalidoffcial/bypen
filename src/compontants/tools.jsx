@@ -7,84 +7,15 @@ import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute } from "../seo.js";
 import { TRACKS, trackMinutes, label } from "../learn/index.js";
-import { t as toolText } from "../tools/strings.js";
-import AGE from "../tools/ageStrings.js";
-import HIJRI from "../tools/hijriStrings.js";
-import GPA from "../tools/gpaStrings.js";
-import TAFQEET from "../tools/tafqeetStrings.js";
+import { toolListFor } from "../tools/toolList.js";
 
 // صفحة الأدوات: مدخل واحد لكل ما يمكن استخدامه بلا قراءة درس أولًا.
 const ToolsPage = () => {
   const { lang } = usePrefs();
   const chapters = TRACKS.reduce((sum, track) => sum + track.chapters.length, 0);
 
-  const age = AGE[lang] || AGE.ar;
-  const hijri = HIJRI[lang] || HIJRI.ar;
-  const gpa = GPA[lang] || GPA.ar;
-  const taf = TAFQEET[lang] || TAFQEET.ar;
-
-  const tools = [
-    {
-      to: "/tools/age",
-      title: age.title,
-      text: age.sub,
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/tools/hijri",
-      title: hijri.title,
-      text: hijri.sub,
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/tools/gpa",
-      title: gpa.title,
-      text: gpa.sub,
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/tools/tafqeet",
-      title: taf.title,
-      text: taf.sub,
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/tools/cv",
-      title: toolText(lang, "cvTitle"),
-      text: toolText(lang, "cvSub"),
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/tools/portfolio",
-      title: toolText(lang, "portfolioTitle"),
-      text: toolText(lang, "portfolioSub"),
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/tools/playground",
-      title: t(lang, "playgroundTitle"),
-      text: t(lang, "playgroundSub"),
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/search",
-      title: t(lang, "searchTitle"),
-      text: t(lang, "searchSub"),
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/cheatsheets",
-      title: t(lang, "allCheatsheets"),
-      text: t(lang, "cheatsheetSub"),
-      cta: t(lang, "toolsOpen"),
-    },
-    {
-      to: "/explain",
-      title: t(lang, "explainNav"),
-      text: t(lang, "explainSub"),
-      cta: t(lang, "toolsOpen"),
-    },
-  ];
+  // الشبكة تُبنى من سجل الأدوات نفسه الذي تبني منه كل صفحة قائمة «أدوات أخرى».
+  const tools = toolListFor(lang);
 
   return (
     <>

@@ -6,6 +6,7 @@ import Footer from "./footer.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute, breadcrumbList, faqLd, ld as ldJson } from "../seo.js";
+import RelatedTools from "./relatedTools.jsx";
 import TAFQEET from "../tools/tafqeetStrings.js";
 import { amountToWords, CURRENCIES } from "../tools/tafqeet.js";
 
@@ -213,11 +214,7 @@ const TafqeetTool = () => {
             ))}
           </dl>
 
-          <p className="age__related">
-            <Link to="/tools/age">{lang === "ar" ? "حاسبة العمر" : "Age calculator"}</Link>
-            <Link to="/tools/hijri">{lang === "ar" ? "التاريخ الهجري اليوم" : "Hijri date today"}</Link>
-            <Link to="/tools">{s.relatedTitle}</Link>
-          </p>
+          <RelatedTools current="/tools/tafqeet" lang={lang} label={s.relatedTitle} />
         </section>
 
         <p className="course-note">{s.privacy}</p>

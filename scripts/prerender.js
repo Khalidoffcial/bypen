@@ -43,6 +43,16 @@ const load = (relative, key) => {
   }
 };
 
+const toolRegistry = load("src/tools/toolList.js", "TOOL_LIST") || [];
+// كل صفحة أداة تربط بكل الأدوات إلا نفسها، من السجل نفسه الذي يبني مركز /tools.
+const allToolLinks = () =>
+  toolRegistry.map((tool) => ({ href: tool.path, text: (tool.ar || {}).title }));
+
+const toolLinks = (current) =>
+  toolRegistry
+    .filter((tool) => tool.path !== current)
+    .map((tool) => ({ href: tool.path, text: (tool.ar || {}).title }));
+
 const courses = load("src/compontants/courseData.js", "COURSES") || [];
 const guides = load("src/compontants/guides.js", "GUIDES") || [];
 // كل المسارات: كل ملف في src/learn ما عدا index.js، إن كان له فصول.
@@ -307,14 +317,7 @@ add({
   h1: "أدوات",
   intro: "أدوات تعمل بلا حساب: حاسبة عمر بالميلادي والهجري، محول التاريخ الهجري، حاسبة معدل تراكمي، مشغّل كود، بحث شامل، أوراق مرجعية، وشرح لأي كود تلصقه.",
   links: [
-    { href: "/tools/age", text: "حاسبة العمر" },
-    { href: "/tools/hijri", text: "التاريخ الهجري اليوم" },
-    { href: "/tools/gpa", text: "حاسبة المعدل التراكمي" },
-    { href: "/tools/tafqeet", text: "تفقيط الأرقام" },
-    { href: "/tools/playground", text: "مشغّل الكود" },
-    { href: "/search", text: "البحث في الموقع" },
-    { href: "/cheatsheets", text: "كل الأوراق المرجعية" },
-    { href: "/explain", text: "اشرح لي هذا الكود" },
+    ...allToolLinks(),
   ],
 });
 
@@ -362,9 +365,7 @@ add({
     },
   ],
   links: [
-    { href: "/tools", text: "كل الأدوات" },
-    { href: "/tools/age", text: "حاسبة العمر بالميلادي والهجري" },
-    { href: "/tools/hijri", text: "التاريخ الهجري اليوم" },
+    ...toolLinks("/tools/tafqeet"),
   ],
   ld: [
     {
@@ -434,10 +435,7 @@ add({
     },
   ],
   links: [
-    { href: "/tools", text: "كل الأدوات" },
-    { href: "/tools/age", text: "حاسبة العمر بالميلادي والهجري" },
-    { href: "/courses", text: "الدورات" },
-    { href: "/learn", text: "مسارات التعلّم" },
+    ...toolLinks("/tools/gpa"),
   ],
   ld: [
     {
@@ -515,9 +513,7 @@ add({
     },
   ],
   links: [
-    { href: "/tools/age", text: "حاسبة العمر بالميلادي والهجري" },
-    { href: "/tools", text: "كل الأدوات" },
-    { href: "/learn", text: "مسارات التعلّم" },
+    ...toolLinks("/tools/hijri"),
   ],
   ld: [
     {
@@ -599,10 +595,7 @@ add({
     },
   ],
   links: [
-    { href: "/tools", text: "كل الأدوات" },
-    { href: "/tools/playground", text: "مشغّل الكود" },
-    { href: "/cheatsheets", text: "كل الأوراق المرجعية" },
-    { href: "/courses/programming-basics-ar", text: "دورة أساسيات البرمجة" },
+    ...toolLinks("/tools/age"),
   ],
   ld: [
     {

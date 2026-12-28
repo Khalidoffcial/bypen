@@ -6,6 +6,7 @@ import Footer from "./footer.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute } from "../seo.js";
+import RelatedTools from "./relatedTools.jsx";
 
 // مشغّل كود في المتصفح: ثلاث لوحات (HTML وCSS وJS) ومعاينة حقيقية.
 // المعاينة تُبنى عند الضغط على "شغّل" لا مع كل حرف، حتى لا تقفز الصفحة وأنت تكتب.
@@ -171,6 +172,8 @@ const PlaygroundPage = () => {
             />
           </div>
         </div>
+
+        <RelatedTools current="/tools/playground" lang={lang} label={t(lang, "toolsTitle")} />
 
         <p className="course-note">{t(lang, "playgroundNote")}</p>
       </main>

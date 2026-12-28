@@ -6,6 +6,7 @@ import Footer from "./footer.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute, breadcrumbList, faqLd, ld as ldJson } from "../seo.js";
+import RelatedTools from "./relatedTools.jsx";
 import HIJRI from "../tools/hijriStrings.js";
 import {
   parseDate,
@@ -276,11 +277,7 @@ const HijriDate = () => {
             ))}
           </dl>
 
-          <p className="age__related">
-            <Link to="/tools/age">{lang === "ar" ? "حاسبة العمر" : "Age calculator"}</Link>
-            <Link to="/tools">{s.relatedTitle}</Link>
-            <Link to="/learn">{t(lang, "learn")}</Link>
-          </p>
+          <RelatedTools current="/tools/hijri" lang={lang} label={s.relatedTitle} />
         </section>
 
         <p className="course-note">{s.privacy}</p>

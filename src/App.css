@@ -3954,6 +3954,20 @@ a.sponsored:focus-visible {
   }
 }
 
+/* -------------------------------------------------------------- أدوات أخرى */
+
+.tools-related {
+  margin-top: 26px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.tools-related__title {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 16px;
+}
+
 /* -------------------------------------------------------------- التفقيط */
 
 .taf__toggles {

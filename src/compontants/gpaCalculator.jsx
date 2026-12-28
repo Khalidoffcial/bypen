@@ -6,6 +6,7 @@ import Footer from "./footer.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute, breadcrumbList, faqLd, ld as ldJson } from "../seo.js";
+import RelatedTools from "./relatedTools.jsx";
 import GPA, { POINTS_4, POINTS_5, pointsFor } from "../tools/gpaStrings.js";
 
 // حاسبة المعدل التراكمي: متوسط مرجّح بالساعات المعتمدة، في المتصفح بلا خادم.
@@ -330,11 +331,7 @@ const GpaCalculator = () => {
             ))}
           </dl>
 
-          <p className="age__related">
-            <Link to="/courses">{lang === "ar" ? "الدورات" : "Courses"}</Link>
-            <Link to="/tools/age">{lang === "ar" ? "حاسبة العمر" : "Age calculator"}</Link>
-            <Link to="/tools">{s.relatedTitle}</Link>
-          </p>
+          <RelatedTools current="/tools/gpa" lang={lang} label={s.relatedTitle} />
         </section>
 
         <p className="course-note">{s.privacy}</p>

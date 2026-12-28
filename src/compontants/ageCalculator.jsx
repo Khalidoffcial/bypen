@@ -6,6 +6,7 @@ import Footer from "./footer.jsx";
 import { usePrefs } from "./prefs.jsx";
 import { t } from "./strings.js";
 import { OG_IMAGE, absolute, breadcrumbList, faqLd, ld as ldJson } from "../seo.js";
+import RelatedTools from "./relatedTools.jsx";
 import AGE, { span, weeks } from "../tools/ageStrings.js";
 import {
   DAY,
@@ -366,12 +367,7 @@ const AgeCalculator = () => {
             ))}
           </dl>
 
-          <p className="age__related">
-            <Link to="/tools/hijri">{lang === "ar" ? "التاريخ الهجري اليوم" : "Hijri date today"}</Link>
-            <Link to="/tools">{s.relatedTitle}</Link>
-            <Link to="/tools/playground">{t(lang, "playgroundTitle")}</Link>
-            <Link to="/cheatsheets">{t(lang, "allCheatsheets")}</Link>
-          </p>
+          <RelatedTools current="/tools/age" lang={lang} label={s.relatedTitle} />
         </section>
 
         <p className="course-note">{s.privacy}</p>
