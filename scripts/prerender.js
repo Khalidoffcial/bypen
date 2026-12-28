@@ -329,8 +329,7 @@ add({
   h1: "مشغّل الكود",
   intro: "اكتب HTML وCSS وJavaScript وشاهد النتيجة في الحال، بلا تثبيت ولا حساب.",
   links: [
-    { href: "/learn/html", text: "مسار HTML" },
-    { href: "/learn/javascript", text: "مسار JavaScript" },
+    ...toolLinks("/tools/playground"),
   ],
 });
 
