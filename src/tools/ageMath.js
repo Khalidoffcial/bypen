@@ -213,3 +213,28 @@ export const nextBirthday = (birthMs, nowMs) => {
   }
   return candidate;
 };
+
+// اسم اليوم في الأسبوع، للعرض بجانب التاريخ.
+const weekdayFmt = (() => {
+  try {
+    return new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "UTC", weekday: "long" });
+  } catch (error) {
+    return null;
+  }
+})();
+
+export const weekdayLabel = (ms) => {
+  if (!weekdayFmt) return "";
+  try {
+    return weekdayFmt.format(new Date(ms));
+  } catch (error) {
+    return "";
+  }
+};
+
+// تقدير أولي لمكان التاريخ الهجري في التقويم الميلادي (بداية التقويم 16 يوليو
+// 622م)، ثم يضبطه البحث الثنائي في hijriToGregorian على اليوم المطابق بالضبط.
+export const hijriEstimate = ({ y, m, d }) =>
+  Date.UTC(622, 6, 16) + Math.round(((y - 1) * 354.367 + (m - 1) * 29.5306 + (d - 1)) * DAY);
+
+export const hijriToGregorianDate = (parts) => hijriToGregorian(parts, hijriEstimate(parts));

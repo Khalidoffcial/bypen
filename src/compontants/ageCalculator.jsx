@@ -367,6 +367,7 @@ const AgeCalculator = () => {
           </dl>
 
           <p className="age__related">
+            <Link to="/tools/hijri">{lang === "ar" ? "التاريخ الهجري اليوم" : "Hijri date today"}</Link>
             <Link to="/tools">{s.relatedTitle}</Link>
             <Link to="/tools/playground">{t(lang, "playgroundTitle")}</Link>
             <Link to="/cheatsheets">{t(lang, "allCheatsheets")}</Link>
