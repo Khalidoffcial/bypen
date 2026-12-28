@@ -10,6 +10,7 @@ import { TRACKS, trackMinutes, label } from "../learn/index.js";
 import { t as toolText } from "../tools/strings.js";
 import AGE from "../tools/ageStrings.js";
 import HIJRI from "../tools/hijriStrings.js";
+import GPA from "../tools/gpaStrings.js";
 
 // صفحة الأدوات: مدخل واحد لكل ما يمكن استخدامه بلا قراءة درس أولًا.
 const ToolsPage = () => {
@@ -18,6 +19,7 @@ const ToolsPage = () => {
 
   const age = AGE[lang] || AGE.ar;
   const hijri = HIJRI[lang] || HIJRI.ar;
+  const gpa = GPA[lang] || GPA.ar;
 
   const tools = [
     {
@@ -30,6 +32,12 @@ const ToolsPage = () => {
       to: "/tools/hijri",
       title: hijri.title,
       text: hijri.sub,
+      cta: t(lang, "toolsOpen"),
+    },
+    {
+      to: "/tools/gpa",
+      title: gpa.title,
+      text: gpa.sub,
       cta: t(lang, "toolsOpen"),
     },
     {

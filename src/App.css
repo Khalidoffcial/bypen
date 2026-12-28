@@ -3870,6 +3870,90 @@ a.sponsored:focus-visible {
   font-weight: 700;
 }
 
+/* -------------------------------------------------------------- حاسبة المعدل */
+
+.gpa__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gpa__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.gpa__add,
+.gpa__clear {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.gpa__add {
+  border: 0;
+  background: var(--brand);
+  color: var(--surface);
+}
+
+[data-theme="dark"] .gpa__add {
+  color: var(--bg);
+}
+
+.gpa__clear {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--body);
+}
+
+.gpa__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gpa__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px 78px 32px;
+  gap: 8px;
+  align-items: end;
+}
+
+.gpa__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gpa__remove {
+  width: 32px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gpa__remove:hover {
+  color: #c0392b;
+  border-color: #c0392b;
+}
+
+@media (max-width: 560px) {
+  .gpa__row {
+    grid-template-columns: minmax(0, 1fr) 88px 64px 30px;
+  }
+}
+
 /* -------------------------------------------------------------- البحث */
 
 .searchpage__form {
