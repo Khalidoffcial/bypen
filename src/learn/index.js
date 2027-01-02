@@ -20,8 +20,9 @@ import nodeServer from "./node-server.js";
 import servers from "./servers.js";
 import powerBi from "./power-bi.js";
 import projects from "./projects.js";
+import crm from "./crm.js";
 
-export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks, aiIncome, aiAssist, prompting, aiApi, aiData, react, nodeServer, servers, powerBi, projects];
+export const TRACKS = [html, css, javascript, python, ai, networking, excel, git, sql, security, aiRisks, aiIncome, aiAssist, prompting, aiApi, aiData, react, nodeServer, servers, powerBi, projects, crm];
 
 export const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
 
